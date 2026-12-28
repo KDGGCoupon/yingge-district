@@ -78,14 +78,14 @@ async function odTimetable(env, ctx, origin, dest, date, direction, dayOffset) {
   const path = `/v2/Rail/TRA/DailyTimetable/OD/${origin}/to/${dest}/${date}?$format=JSON`;
   const cache = caches.default;
   const key = new Request(`https://yingge-cache.local/od/${origin}/${dest}/${date}`);
-  let rows = null;
+  let rows = null, cached = false;
   const hit = await cache.match(key);
-  if (hit) { try { rows = await hit.json(); } catch(e) {} }
+  if (hit) { try { rows = await hit.json(); cached = true; } catch(e) {} }
   if (!rows) {
     rows = await tdxGet(env, path);
     if (ctx) ctx.waitUntil(cache.put(key, new Response(JSON.stringify(rows), { headers: {"content-type":"application/json", "cache-control":"public, max-age=21600"} })));
   }
-  return (Array.isArray(rows) ? rows : []).map(r => {
+  const trains = (Array.isArray(rows) ? rows : []).map(r => {
     const info = r.TrainInfo || {};
     const stop = r.OriginStopTime || {};
     return {
@@ -98,15 +98,17 @@ async function odTimetable(env, ctx, origin, dest, date, direction, dayOffset) {
       delay: 0, platform: "", scheduledOnly: true, dayOffset,
     };
   }).filter(t => t.trainNo && t.departure);
+  return { trains, cached };
 }
 
 async function handleTrain(env, ctx) {
   const now = taipeiNow();
-  const stations = [];
+  // 先抓兩站即時看板（2次），時刻表補班失敗/限流不影響即時資料
+  const liveByStation = {};
   for (const st of TRAIN_STATIONS) {
     const rows = await tdxGet(env, `/v2/Rail/TRA/LiveBoard/Station/${st.id}?$format=JSON`);
     // 實測 Direction：0=北上（1048往七堵）、1=南下（1283往楊梅），與舊標籤相反，已修正
-    const live = (Array.isArray(rows) ? rows : []).map((r) => ({
+    liveByStation[st.id] = (Array.isArray(rows) ? rows : []).map((r) => ({
       trainNo: r.TrainNo || "",
       direction: r.Direction === 0 ? "北上" : r.Direction === 1 ? "南下" : "",
       trainType: zh(r.TrainTypeName),
@@ -117,32 +119,44 @@ async function handleTrain(env, ctx) {
       platform: r.Platform || "",
       scheduledOnly: false, dayOffset: 0,
     })).filter(t => t.trainNo && t.departure && t.direction);
-    // 時刻表補班（失敗不影響即時看板）
-    let sched = [];
-    try {
-      const jobs = [];
-      for (const [date, off] of [[now.date,0],[now.tomorrow,1]]) {
-        jobs.push(odTimetable(env, ctx, st.id, "1000", date, "北上", off));
-        jobs.push(odTimetable(env, ctx, st.id, "1020", date, "北上", off));
-        jobs.push(odTimetable(env, ctx, st.id, "1100", date, "南下", off));
-        jobs.push(odTimetable(env, ctx, st.id, "1210", date, "南下", off));
-      }
-      sched = (await Promise.allSettled(jobs)).flatMap(r => r.status === "fulfilled" ? r.value : []);
-    } catch(e) { sched = []; }
-    // 合併去重：即時資料優先（含誤點），時刻表只補沒有的班次
-    const byKey = new Map();
-    for (const t of [...sched, ...live]) byKey.set(`${t.dayOffset}|${t.trainNo}|${t.departure}`, t);
-    // 以「發車時間＋誤點」排序篩選：已誤點未離站者保留，已離站超過3分鐘者移除
-    const upcoming = [...byKey.values()].map(t => {
-      const dm = depMins(t.departure);
-      let diff = dm === null ? null : (t.dayOffset*1440 + dm + (t.delay||0)) - now.mins;
-      if (diff !== null && diff < -720) diff += 1440; // 跨午夜班次
-      return { ...t, _diff: diff };
-    }).filter(t => t._diff !== null && t._diff >= -3 && t._diff < 1080)
-      .sort((a,b) => a._diff - b._diff);
-    // 每方向取前兩班（下一班＋再下一班），北上在前、南下在後，各依發車時間
-    const picked = [];
-    for (const dir of ["北上","南下"]) picked.push(...upcoming.filter(t => t.direction === dir).slice(0,2));
+  }
+  const stations = [];
+  for (const st of TRAIN_STATIONS) {
+    // 時刻表補「再下一班」：北上往臺北、南下往中壢，今日先行（長快取6小時）
+    // TDX 每分鐘次數有限，補班用 allSettled，限流的那支下次查詢自動補齊
+    let sched = [], allCached = true;
+    const jobs = [
+      odTimetable(env, ctx, st.id, "1000", now.date, "北上", 0),
+      odTimetable(env, ctx, st.id, "1100", now.date, "南下", 0),
+    ];
+    for (const r of await Promise.allSettled(jobs)) {
+      if (r.status === "fulfilled") { sched.push(...r.value.trains); if (!r.value.cached) allCached = false; }
+      else allCached = false;
+    }
+    const mergePick = (extra) => {
+      const byKey = new Map();
+      for (const t of [...sched, ...extra, ...liveByStation[st.id]]) byKey.set(`${t.dayOffset}|${t.trainNo}|${t.departure}`, t);
+      const upcoming = [...byKey.values()].map(t => {
+        const dm = depMins(t.departure);
+        let diff = dm === null ? null : (t.dayOffset*1440 + dm + (t.delay||0)) - now.mins;
+        if (diff !== null && diff < -720) diff += 1440;
+        return { ...t, _diff: diff };
+      }).filter(t => t._diff !== null && t._diff >= -3 && t._diff < 1080).sort((a,b) => a._diff - b._diff);
+      const picked = [];
+      for (const dir of ["北上","南下"]) picked.push(...upcoming.filter(t => t.direction === dir).slice(0,2));
+      return picked;
+    };
+    let picked = mergePick([]);
+    // 深夜今日班次不足且今日時刻表已快取時，再補明日時刻表（避免同次請求打太多支被限流）
+    if (allCached && now.mins >= 21*60 && picked.length < 4) {
+      const extra = [];
+      const jobs2 = [
+        odTimetable(env, ctx, st.id, "1000", now.tomorrow, "北上", 1),
+        odTimetable(env, ctx, st.id, "1100", now.tomorrow, "南下", 1),
+      ];
+      for (const r of await Promise.allSettled(jobs2)) if (r.status === "fulfilled") extra.push(...r.value.trains);
+      if (extra.length) picked = mergePick(extra);
+    }
     stations.push({ id: st.id, name: st.name, trains: picked.map(({_diff, ...t}) => t) });
   }
   return { ok: true, source: "TDX 臺鐵即時看板＋每日時刻表", updatedAt: new Date().toISOString(), stations };
