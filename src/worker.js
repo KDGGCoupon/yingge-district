@@ -25,8 +25,8 @@ async function getToken(env) {
   if (tokenCache.token && now < tokenCache.expiresAt - 60000) return tokenCache.token;
   const body = new URLSearchParams({
     grant_type: "client_credentials",
-    client_id: env.TDX_CLIENT_ID,
-    client_secret: env.TDX_CLIENT_SECRET,
+    client_id: String(env.TDX_CLIENT_ID).trim(),
+    client_secret: String(env.TDX_CLIENT_SECRET).trim(),
   });
   const res = await fetch(TOKEN_URL, {
     method: "POST",
