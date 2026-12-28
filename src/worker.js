@@ -85,6 +85,7 @@ function taipeiNow() {
   const tomorrow = new Date(Date.parse(date+"T00:00:00Z") + 86400000).toISOString().slice(0,10);
   return { date, tomorrow, mins };
 }
+function normTime(t){const m=String(t||"").match(/(\d{1,2}):(\d{2})/);return m?m[1].padStart(2,"0")+":"+m[2]:""}
 function depMins(t) { const m = String(t||"").match(/(\d{1,2}):(\d{2})/); return m ? Number(m[1])*60+Number(m[2]) : null; }
 
 // 每日時刻表補「再下一班」：LiveBoard 只給即將到離站班次。
@@ -108,8 +109,8 @@ async function odTimetable(env, ctx, origin, dest, date, direction, dayOffset) {
       direction,
       trainType: zh(info.TrainTypeName),
       ending: zh(info.EndingStationName),
-      arrival: stop.ArrivalTime || "",
-      departure: stop.DepartureTime || stop.ArrivalTime || "",
+      arrival: normTime(stop.ArrivalTime),
+      departure: normTime(stop.DepartureTime || stop.ArrivalTime),
       delay: 0, platform: "", scheduledOnly: true, dayOffset,
     };
   }).filter(t => t.trainNo && t.departure);
@@ -128,8 +129,8 @@ async function handleTrain(env, ctx) {
       direction: r.Direction === 0 ? "北上" : r.Direction === 1 ? "南下" : "",
       trainType: zh(r.TrainTypeName),
       ending: zh(r.EndingStationName),
-      arrival: r.ScheduledArrivalTime || "",
-      departure: r.ScheduledDepartureTime || r.ScheduledArrivalTime || "",
+      arrival: normTime(r.ScheduledArrivalTime),
+      departure: normTime(r.ScheduledDepartureTime || r.ScheduledArrivalTime),
       delay: typeof r.DelayTime === "number" ? r.DelayTime : 0,
       platform: r.Platform || "",
       scheduledOnly: false, dayOffset: 0,
@@ -154,7 +155,7 @@ async function handleTrain(env, ctx) {
       const upcoming = [...byKey.values()].map(t => {
         const dm = depMins(t.departure);
         let diff = dm === null ? null : (t.dayOffset*1440 + dm + (t.delay||0)) - now.mins;
-        if (diff !== null && diff < -720) diff += 1440;
+        if (diff !== null && diff < -720 && dm < 180) diff += 1440; // 僅凌晨班次視為跨午夜，其餘用明日時刻表
         return { ...t, _diff: diff };
       }).filter(t => t._diff !== null && t._diff >= -3 && t._diff < 1080).sort((a,b) => a._diff - b._diff);
       const picked = [];
