@@ -197,13 +197,14 @@ document.querySelectorAll(".route").forEach(box=>{
   try{
    const r=await fetch("/api/bus-stops?route="+route);const d=await r.json();
    if(!d.ok||!d.directions||!d.directions.length)throw new Error("empty");
-   panel.innerHTML=d.directions.map(dir=>
-    `<div class="dir">${esc(dir.direction)}：${esc(dir.from)} → ${esc(dir.to)}（共${dir.stops.length}站）</div>`+
+   panel.innerHTML=d.directions.map(dir=>{
+    const loop=dir.from===dir.to;
+    return `<div class="dir">${loop?"循環線":esc(dir.direction)}：${esc(dir.from)}${loop?"（繞一圈回來）":" → "+esc(dir.to)}（共${dir.stops.length}站）</div>`+
     `<ol class="stops">`+dir.stops.map((s,i)=>{
       const term=i===0||i===dir.stops.length-1;
-      const tag=i===0?`<span class="term-tag">起點</span>`:i===dir.stops.length-1?`<span class="term-tag">終點</span>`:"";
+      const tag=i===0?`<span class="term-tag">起點</span>`:i===dir.stops.length-1?`<span class="term-tag">${loop?"回到起點":"終點"}</span>`:"";
       return `<li class="${term?"term":""}"><span class="seq">${i+1}</span>${esc(s)}${tag}</li>`;
-    }).join("")+`</ol>`).join("")+
+    }).join("")+`</ol>`;}).join("")+
     `<p class="muted">站序來源：${esc(d.source)}，實際停靠以區公所公告為準。</p>`;
    loaded=true;
   }catch(e){
