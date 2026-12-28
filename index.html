@@ -138,6 +138,7 @@ document.getElementById("locateBtn").onclick=()=>{
   st.textContent="定位完成";
  },()=>st.textContent="定位失敗，請允許定位或用搜尋路名");
 };
+function fmtTime(v){const m=String(v??"").match(/(\d{1,2}):(\d{2})/);return m?m[1].padStart(2,"0")+":"+m[2]:""}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 async function loadLive(path,elId,render){
  const el=document.getElementById(elId);el.innerHTML=`<p class="muted">查詢中…</p>`;
@@ -149,8 +150,8 @@ async function loadLive(path,elId,render){
 }
 document.getElementById("trainBtn").onclick=()=>loadLive("/api/train","trainLive",d=>
  d.stations.map(st=>`<h3>${esc(st.name)} 即時看板</h3>`+(st.trains.length?
-  `<table><tr><th>時間</th><th>方向</th><th>車種/車次</th><th>往</th><th>狀態</th></tr>`+
-  st.trains.map(t=>`<tr><td><b>${esc((t.departure||t.arrival).slice(11,16))}</b></td><td>${esc(t.direction)}</td><td>${esc(t.trainType)} ${esc(t.trainNo)}</td><td>${esc(t.ending)}</td><td>${t.delay>0?`誤點${t.delay}分`:"準點"}</td></tr>`).join("")+`</table>`
+  `<table><tr><th>發車時間</th><th>方向</th><th>車種/車次</th><th>往</th><th>狀態</th></tr>`+
+  st.trains.map(t=>`<tr><td><b>${esc(fmtTime(t.departure))}</b></td><td>${esc(t.direction)}</td><td>${esc(t.trainType)} ${esc(t.trainNo)}</td><td>${esc(t.ending)}</td><td>${t.scheduledOnly?"表定":t.delay>0?`誤點${t.delay}分`:"準點"}</td></tr>`).join("")+`</table>`
   :`<p class="muted">目前無即將到離站列車</p>`)).join(""));
 document.getElementById("busBtn").onclick=()=>loadLive("/api/bus","busLive",d=>
  d.routes.map(r=>`<div class="card"><b>${esc(r.route)}</b> `+(r.stops.length?

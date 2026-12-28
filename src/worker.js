@@ -62,24 +62,90 @@ async function tdxGet(env, path) {
 
 function zh(v) { return (v && (v.Zh_tw || v.Zh_TW)) || ""; }
 
-async function handleTrain(env) {
+function taipeiNow() {
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Taipei", year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit", hour12:false }).formatToParts(new Date());
+  const o = Object.fromEntries(parts.map(x=>[x.type,x.value]));
+  const date = `${o.year}-${o.month}-${o.day}`;
+  const mins = (Number(o.hour)%24)*60 + Number(o.minute);
+  const tomorrow = new Date(Date.parse(date+"T00:00:00Z") + 86400000).toISOString().slice(0,10);
+  return { date, tomorrow, mins };
+}
+function depMins(t) { const m = String(t||"").match(/(\d{1,2}):(\d{2})/); return m ? Number(m[1])*60+Number(m[2]) : null; }
+
+// 每日時刻表補「再下一班」：LiveBoard 只給即將到離站班次。
+// 用 OD 時刻表（北上往臺北/板橋、南下往中壢/新竹）補齊，長快取 6 小時省 TDX 額度。
+async function odTimetable(env, ctx, origin, dest, date, direction, dayOffset) {
+  const path = `/v2/Rail/TRA/DailyTimetable/OD/${origin}/to/${dest}/${date}?$format=JSON`;
+  const cache = caches.default;
+  const key = new Request(`https://yingge-cache.local/od/${origin}/${dest}/${date}`);
+  let rows = null;
+  const hit = await cache.match(key);
+  if (hit) { try { rows = await hit.json(); } catch(e) {} }
+  if (!rows) {
+    rows = await tdxGet(env, path);
+    if (ctx) ctx.waitUntil(cache.put(key, new Response(JSON.stringify(rows), { headers: {"content-type":"application/json", "cache-control":"public, max-age=21600"} })));
+  }
+  return (Array.isArray(rows) ? rows : []).map(r => {
+    const info = r.TrainInfo || {};
+    const stop = r.OriginStopTime || {};
+    return {
+      trainNo: info.TrainNo || "",
+      direction,
+      trainType: zh(info.TrainTypeName),
+      ending: zh(info.EndingStationName),
+      arrival: stop.ArrivalTime || "",
+      departure: stop.DepartureTime || stop.ArrivalTime || "",
+      delay: 0, platform: "", scheduledOnly: true, dayOffset,
+    };
+  }).filter(t => t.trainNo && t.departure);
+}
+
+async function handleTrain(env, ctx) {
+  const now = taipeiNow();
   const stations = [];
   for (const st of TRAIN_STATIONS) {
-    // TDX v2 臺鐵車站即時看板
     const rows = await tdxGet(env, `/v2/Rail/TRA/LiveBoard/Station/${st.id}?$format=JSON`);
-    const list = (Array.isArray(rows) ? rows : []).map((r) => ({
+    // 實測 Direction：0=北上（1048往七堵）、1=南下（1283往楊梅），與舊標籤相反，已修正
+    const live = (Array.isArray(rows) ? rows : []).map((r) => ({
       trainNo: r.TrainNo || "",
-      direction: r.Direction === 0 ? "南下" : r.Direction === 1 ? "北上" : "",
+      direction: r.Direction === 0 ? "北上" : r.Direction === 1 ? "南下" : "",
       trainType: zh(r.TrainTypeName),
       ending: zh(r.EndingStationName),
       arrival: r.ScheduledArrivalTime || "",
-      departure: r.ScheduledDepartureTime || "",
+      departure: r.ScheduledDepartureTime || r.ScheduledArrivalTime || "",
       delay: typeof r.DelayTime === "number" ? r.DelayTime : 0,
       platform: r.Platform || "",
-    })).sort((a, b) => (a.departure || a.arrival).localeCompare(b.departure || b.arrival)).slice(0, 12);
-    stations.push({ id: st.id, name: st.name, trains: list });
+      scheduledOnly: false, dayOffset: 0,
+    })).filter(t => t.trainNo && t.departure && t.direction);
+    // 時刻表補班（失敗不影響即時看板）
+    let sched = [];
+    try {
+      const jobs = [];
+      for (const [date, off] of [[now.date,0],[now.tomorrow,1]]) {
+        jobs.push(odTimetable(env, ctx, st.id, "1000", date, "北上", off));
+        jobs.push(odTimetable(env, ctx, st.id, "1020", date, "北上", off));
+        jobs.push(odTimetable(env, ctx, st.id, "1100", date, "南下", off));
+        jobs.push(odTimetable(env, ctx, st.id, "1210", date, "南下", off));
+      }
+      sched = (await Promise.allSettled(jobs)).flatMap(r => r.status === "fulfilled" ? r.value : []);
+    } catch(e) { sched = []; }
+    // 合併去重：即時資料優先（含誤點），時刻表只補沒有的班次
+    const byKey = new Map();
+    for (const t of [...sched, ...live]) byKey.set(`${t.dayOffset}|${t.trainNo}|${t.departure}`, t);
+    // 以「發車時間＋誤點」排序篩選：已誤點未離站者保留，已離站超過3分鐘者移除
+    const upcoming = [...byKey.values()].map(t => {
+      const dm = depMins(t.departure);
+      let diff = dm === null ? null : (t.dayOffset*1440 + dm + (t.delay||0)) - now.mins;
+      if (diff !== null && diff < -720) diff += 1440; // 跨午夜班次
+      return { ...t, _diff: diff };
+    }).filter(t => t._diff !== null && t._diff >= -3 && t._diff < 1080)
+      .sort((a,b) => a._diff - b._diff);
+    // 每方向取前兩班（下一班＋再下一班），北上在前、南下在後，各依發車時間
+    const picked = [];
+    for (const dir of ["北上","南下"]) picked.push(...upcoming.filter(t => t.direction === dir).slice(0,2));
+    stations.push({ id: st.id, name: st.name, trains: picked.map(({_diff, ...t}) => t) });
   }
-  return { ok: true, source: "TDX 臺鐵即時看板", updatedAt: new Date().toISOString(), stations };
+  return { ok: true, source: "TDX 臺鐵即時看板＋每日時刻表", updatedAt: new Date().toISOString(), stations };
 }
 
 async function handleBus(env, url) {
@@ -130,7 +196,7 @@ export default {
     const cached = await cache.match(cacheKey);
     if (cached) return cached;
     try {
-      const data = url.pathname === "/api/train" ? await handleTrain(env) : await handleBus(env, url);
+      const data = url.pathname === "/api/train" ? await handleTrain(env, ctx) : await handleBus(env, url);
       const res = json(data, 200, { "cache-control": `public, max-age=${CACHE_TTL}` });
       ctx.waitUntil(cache.put(cacheKey, res.clone()));
       return res;
