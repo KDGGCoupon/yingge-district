@@ -63,7 +63,10 @@ tr.yingge td{background:#e8f5ee;font-weight:700}
 <button class="primary" id="locateBtn">📍 定位找最近清運點</button>
 <input id="kw" type="search" placeholder="搜路名，例：鳳鳴路、建國路…">
 <div id="gStatus" class="muted">載入中…</div><div id="gResults"></div>
-<p class="muted">即時車輛位置：待上線後以伺服器代理串接（約2分鐘更新）。表定時間僅供參考，假日/颱風可能停收，以環保局公告為準。</p>
+<button class="primary" id="garbageBtn">🔄 查垃圾車即時位置</button>
+<div id="garbageLive"><p class="muted">按上面按鈕查鶯歌區出勤中垃圾車現在在哪（約2分鐘更新，全站共用快取）。深夜沒車屬正常。</p></div>
+<a class="btn" href="https://crd-rubbish.epd.ntpc.gov.tw/dispPageBox/Ntpcepd/NtpSMP.aspx?ddsPageID=SIMPLE" target="_blank" rel="noopener">環保局官方垃圾清運查詢 ↗</a>
+<p class="muted">即時位置來源：新北市政府環境保護局開放資料。表定時間僅供參考，假日/颱風可能停收，以環保局公告為準。</p>
 </section>
 
 <section id="train"><h2>🚆 火車（台鐵）</h2>
@@ -182,6 +185,11 @@ document.getElementById("trainBtn").onclick=()=>loadLive("/api/train","trainLive
   `<table><tr><th>發車時間</th><th>方向</th><th>車種/車次</th><th>往</th><th>狀態</th></tr>`+
   st.trains.map(t=>`<tr><td><b>${esc(fmtTime(t.departure))}</b></td><td>${esc(t.direction)}</td><td>${esc(t.trainType)} ${esc(t.trainNo)}</td><td>${esc(t.ending)}</td><td>${t.scheduledOnly?"表定":t.delay>0?`誤點${t.delay}分`:"準點"}</td></tr>`).join("")+`</table>`
   :`<p class="muted">目前無即將到離站列車</p>`)).join(""));
+document.getElementById("garbageBtn").onclick=()=>loadLive("/api/garbage-trucks","garbageLive",d=>
+ d.trucks.length?`<h3>🚛 鶯歌區出勤中 ${d.count} 輛</h3>`+d.trucks.map(t=>
+  `<div class="card"><b>${esc(t.location||"位置回報中")}</b><br><span class="muted">車號 ${esc(t.car)}・回報 ${esc(t.time)}</span>`+
+  (t.lat&&t.lng?` <a href="https://www.google.com/maps/search/?api=1&query=${t.lat},${t.lng}" target="_blank" rel="noopener">地圖看位置↗</a>`:"")+`</div>`).join("")
+ :`<p class="muted">目前鶯歌區沒有出勤中的垃圾車（深夜或非清運時段屬正常），請看上方表定時間。</p>`);
 document.getElementById("busBtn").onclick=()=>loadLive("/api/bus","busLive",d=>
  d.routes.map(r=>`<div class="card"><b>${esc(r.route)}</b> `+(r.stops.length?
   r.stops.map(s=>`<span class="tag">${esc(s.stop)} ${esc(s.direction)} 約${s.minutes}分</span>`).join("")

@@ -10,6 +10,9 @@ const TRAIN_STATIONS = [
   { id: "1075", name: "鳳鳴站" },
 ];
 const BUS_ROUTES = ["F651", "F652", "F653", "F655", "F656", "F657"];
+// 垃圾車即時位置：新北市資料開放平臺公開接口（政府資料開放授權條款第1版，每2分鐘更新）
+// 該接口 CORS 只允許自家網域，瀏覽器直連會被擋，所以經 Worker 代理＋120秒快取全站共用。
+const GARBAGE_API = "https://data.ntpc.gov.tw/api/datasets/28AB4122-60E1-4065-98E5-ABCCB69AACA6/json";
 // 一般公車（點開才查站序/即時，快取保護額度）
 const GENERAL_ROUTES = {
   NewTaipei: ["702","731","851","917","939副","981","捷運鶯桃福德站-銘傳大學(桃園校區)"],
@@ -242,14 +245,55 @@ async function handleBusEta(env, url) {
   return { ok: true, source: city==="Taoyuan" ? "TDX 桃園市公車預估到站" : "TDX 新北市公車預估到站", updatedAt: new Date().toISOString(), route, stops };
 }
 
+// 鶯歌垃圾車即時位置（只回鶯歌區出勤車輛；深夜可能 0 輛屬正常）
+async function handleGarbageTrucks() {
+  const qs = new URLSearchParams({ "$filter": "cityname eq 鶯歌區" });
+  const res = await fetch(`${GARBAGE_API}?${qs}`, {
+    headers: { accept: "application/json", "user-agent": "Mozilla/5.0 (yingge-district)" },
+  });
+  if (!res.ok) throw new Error(`NTPC garbage ${res.status}`);
+  const rows = await res.json();
+  const trucks = (Array.isArray(rows) ? rows : []).map((r) => ({
+    car: r.car || "",
+    lineid: r.lineid || "",
+    location: r.location || "",
+    time: r.time || "",
+    lat: parseFloat(r.latitude) || null,
+    lng: parseFloat(r.longitude) || null,
+  })).filter((t) => t.location || (t.lat && t.lng));
+  return {
+    ok: true,
+    source: "新北市政府環境保護局開放資料（垃圾清運車輛所在位置，約2分鐘更新）",
+    updatedAt: new Date().toISOString(),
+    count: trucks.length,
+    trucks,
+  };
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (!url.pathname.startsWith("/api/")) {
       return env.ASSETS.fetch(request);
     }
-    if (!["/api/train", "/api/bus", "/api/bus-stops", "/api/bus-eta"].includes(url.pathname)) {
+    if (!["/api/train", "/api/bus", "/api/bus-stops", "/api/bus-eta", "/api/garbage-trucks"].includes(url.pathname)) {
       return json({ ok: false, error: "not_found" }, 404);
+    }
+    // 垃圾車走新北開放資料，不需 TDX 金鑰；120秒邊緣快取全站共用
+    if (url.pathname === "/api/garbage-trucks") {
+      const cache = caches.default;
+      const cacheKey = new Request(url.toString(), { method: "GET" });
+      const cached = await cache.match(cacheKey);
+      if (cached) return cached;
+      try {
+        const data = await handleGarbageTrucks();
+        const res = json(data, 200, { "cache-control": `public, max-age=${CACHE_TTL}` });
+        ctx.waitUntil(cache.put(cacheKey, res.clone()));
+        return res;
+      } catch (e) {
+        return json({ ok: false, error: "garbage_error", message: "垃圾車即時資料暫時抓不到，請稍後再試或用官方查詢" }, 502,
+          { "cache-control": "no-store" });
+      }
     }
     if (!env.TDX_CLIENT_ID || !env.TDX_CLIENT_SECRET) {
       return json({
