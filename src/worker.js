@@ -136,7 +136,7 @@ export default {
       return res;
     } catch (e) {
       const m = String(e && e.message || "").match(/(token )?(\\d{3})/);
-      return json({ ok: false, error: "tdx_error", message: "TDX 即時資料暫時抓不到，請稍後再試", detail: m ? (m[1] ? "token_" : "api_") + m[2] : "unknown" }, 502,
+      return json({ ok: false, error: "tdx_error", message: "TDX 即時資料暫時抓不到，請稍後再試", detail: m ? (m[1] ? "token_" : "api_") + m[2] : String(e && e.name || "unknown") }, 502,
         { "cache-control": "no-store" });
     }
   },
