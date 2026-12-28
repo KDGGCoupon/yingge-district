@@ -25,6 +25,23 @@ a.btn{display:block;text-align:center;background:#c8102e;color:#fff;border-radiu
 table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;border-bottom:1px solid #eee;text-align:left}
 footer{max-width:720px;margin:0 auto;padding:16px;color:#667;font-size:13px;line-height:1.7}
 .badge{display:inline-block;background:#fff8e1;color:#7a5b00;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700}
+.route{border:1px solid #e3e3e3;border-radius:12px;margin:8px 0;overflow:hidden}
+.route>button{width:100%;background:#fff;border:0;text-align:left;display:flex;gap:10px;align-items:center;padding:13px 12px;cursor:pointer}
+.route .code{font-weight:800;color:#1a7f4b;font-size:17px;white-space:nowrap}
+.route .rname{font-weight:700}
+.route .ends{display:block;color:#667;font-size:13px;font-weight:400;margin-top:2px}
+.route .chev{margin-left:auto;color:#1a7f4b;font-weight:800;white-space:nowrap}
+.routemap{display:none;border-top:1px solid #eee;padding:10px 14px 14px}
+.route.open .routemap{display:block}
+.dir{margin:10px 0 4px;font-weight:800;color:#1a7f4b}
+ol.stops{list-style:none;margin:6px 0;padding:0 0 0 8px}
+ol.stops li{position:relative;padding:5px 0 5px 26px;font-size:15px}
+ol.stops li::before{content:"";position:absolute;left:4px;top:11px;width:9px;height:9px;border-radius:50%;background:#fff;border:2.5px solid #1a7f4b;z-index:1}
+ol.stops li::after{content:"";position:absolute;left:9px;top:22px;bottom:-8px;width:2px;background:#cfe6d8}
+ol.stops li:last-child::after{display:none}
+ol.stops li.term{font-weight:800}
+.term-tag{display:inline-block;background:#1a7f4b;color:#fff;border-radius:6px;padding:1px 7px;font-size:12px;margin-left:6px;vertical-align:1px}
+.seq{color:#999;font-size:12px;margin-right:6px}
 </style></head><body>
 <header>
 <h1>🏺 鶯歌專區</h1><p>Yingge District・給鶯歌鄉親的生活查詢</p>
@@ -55,13 +72,13 @@ footer{max-width:720px;margin:0 auto;padding:16px;color:#667;font-size:13px;line
 </section>
 
 <section id="bus"><h2>🚌 公車・免費新巴士</h2>
-<table><tr><th>路線</th><th>名稱</th><th>起訖</th></tr>
-<tr><td><b>F651</b></td><td>二橋建德線</td><td>鶯歌火車站－二橋</td></tr>
-<tr><td><b>F652</b></td><td>幸福巴士延伸線</td><td>鶯歌區公所－區公所（12:30班次預約制）</td></tr>
-<tr><td><b>F653</b></td><td>國際新城線</td><td>鶯歌火車站－林長壽圖書館</td></tr>
-<tr><td><b>F655</b></td><td>長庚醫療線（經大湖）</td><td>鶯歌區公所－林口長庚總院</td></tr>
-<tr><td><b>F656</b></td><td>鳳吉理想線</td><td>鶯歌火車站－鳳吉一街</td></tr>
-<tr><td><b>F657</b></td><td>長庚醫療線（經鳳鳴）</td><td>昌福國小－林口長庚總院</td></tr></table>
+<p class="muted">點路線看站序路線圖 👇</p>
+<div class="route" data-route="F651"><button type="button" aria-expanded="false"><span class="code">F651</span><span class="rname">二橋建德線<span class="ends">鶯歌火車站－二橋</span></span><span class="chev">路線圖 ▾</span></button><div class="routemap"><p class="muted">載入站序中…</p></div></div>
+<div class="route" data-route="F652"><button type="button" aria-expanded="false"><span class="code">F652</span><span class="rname">幸福巴士延伸線<span class="ends">鶯歌區公所－區公所（12:30班次預約制）</span></span><span class="chev">路線圖 ▾</span></button><div class="routemap"><p class="muted">載入站序中…</p></div></div>
+<div class="route" data-route="F653"><button type="button" aria-expanded="false"><span class="code">F653</span><span class="rname">國際新城線<span class="ends">鶯歌火車站－林長壽圖書館</span></span><span class="chev">路線圖 ▾</span></button><div class="routemap"><p class="muted">載入站序中…</p></div></div>
+<div class="route" data-route="F655"><button type="button" aria-expanded="false"><span class="code">F655</span><span class="rname">長庚醫療線（經大湖）<span class="ends">鶯歌區公所－林口長庚總院</span></span><span class="chev">路線圖 ▾</span></button><div class="routemap"><p class="muted">載入站序中…</p></div></div>
+<div class="route" data-route="F656"><button type="button" aria-expanded="false"><span class="code">F656</span><span class="rname">鳳吉理想線<span class="ends">鶯歌火車站－鳳吉一街</span></span><span class="chev">路線圖 ▾</span></button><div class="routemap"><p class="muted">載入站序中…</p></div></div>
+<div class="route" data-route="F657"><button type="button" aria-expanded="false"><span class="code">F657</span><span class="rname">長庚醫療線（經鳳鳴）<span class="ends">昌福國小－林口長庚總院</span></span><span class="chev">路線圖 ▾</span></button><div class="routemap"><p class="muted">載入站序中…</p></div></div>
 <a class="btn" href="https://www.yingge.ntpc.gov.tw/uploaddowndoc?file=yingge01/202609010720240.pdf&filedisplay=115%E5%B9%B4%E5%BA%A6%E6%96%B0%E5%8C%97%E5%B8%82%E6%96%B0%E5%B7%B4%E5%A3%AB%28%E9%B6%AF%E6%AD%8C%E5%8D%80%29%E6%99%82%E5%88%BB%E8%A1%A8.pdf&flag=doc" target="_blank" rel="noopener">區公所官方時刻表（PDF）↗</a>
 <button class="primary" id="busBtn">🔄 查免費巴士即時到站（TDX）</button>
 <div id="busLive"><p class="muted">按上面按鈕查 F651–F657 即時到站；查不到即時就看官方班表。</p></div>
@@ -157,4 +174,31 @@ document.getElementById("busBtn").onclick=()=>loadLive("/api/bus","busLive",d=>
  d.routes.map(r=>`<div class="card"><b>${esc(r.route)}</b> `+(r.stops.length?
   r.stops.map(s=>`<span class="tag">${esc(s.stop)} ${esc(s.direction)} 約${s.minutes}分</span>`).join("")
   :`<span class="muted">目前無即時到站資料，看官方班表</span>`)+`</div>`).join(""));
+
+// 免費巴士路線圖：點展開才抓站序（TDX，伺服器快取6小時）
+document.querySelectorAll(".route").forEach(box=>{
+ const btn=box.querySelector("button"),panel=box.querySelector(".routemap"),route=box.dataset.route;
+ let loaded=false;
+ btn.onclick=async()=>{
+  const open=box.classList.toggle("open");
+  btn.setAttribute("aria-expanded",open);
+  btn.querySelector(".chev").textContent=open?"收起 ▴":"路線圖 ▾";
+  if(!open||loaded)return;
+  try{
+   const r=await fetch("/api/bus-stops?route="+route);const d=await r.json();
+   if(!d.ok||!d.directions||!d.directions.length)throw new Error("empty");
+   panel.innerHTML=d.directions.map(dir=>
+    `<div class="dir">${esc(dir.direction)}：${esc(dir.from)} → ${esc(dir.to)}（共${dir.stops.length}站）</div>`+
+    `<ol class="stops">`+dir.stops.map((s,i)=>{
+      const term=i===0||i===dir.stops.length-1;
+      const tag=i===0?`<span class="term-tag">起點</span>`:i===dir.stops.length-1?`<span class="term-tag">終點</span>`:"";
+      return `<li class="${term?"term":""}"><span class="seq">${i+1}</span>${esc(s)}${tag}</li>`;
+    }).join("")+`</ol>`).join("")+
+    `<p class="muted">站序來源：${esc(d.source)}，實際停靠以區公所公告為準。</p>`;
+   loaded=true;
+  }catch(e){
+   panel.innerHTML=`<p class="muted">站序暫時抓不到，請看下方區公所官方時刻表（PDF）。</p>`;
+  }
+ };
+});
 </script></body></html>

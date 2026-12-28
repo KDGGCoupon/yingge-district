@@ -174,13 +174,41 @@ async function handleBus(env, url) {
   return { ok: true, source: "TDX 新北市公車預估到站", updatedAt: new Date().toISOString(), routes: out };
 }
 
+// 路線站序（路線圖）：TDX 新北公車 StopOfRoute，站序很少變，快取 6 小時省額度
+async function handleBusStops(env, url) {
+  const route = url.searchParams.get("route") || "";
+  if (!BUS_ROUTES.includes(route)) {
+    return { ok: false, error: "bad_route", message: "路線不存在" };
+  }
+  const rows = await tdxGet(env, `/v2/Bus/StopOfRoute/City/NewTaipei/${route}?$format=JSON`);
+  const byDir = new Map();
+  for (const r of Array.isArray(rows) ? rows : []) {
+    const dir = typeof r.Direction === "number" ? r.Direction : 0;
+    const stops = (Array.isArray(r.Stops) ? r.Stops : [])
+      .slice()
+      .sort((a, b) => (a.StopSequence || 0) - (b.StopSequence || 0))
+      .map((st) => zh(st.StopName))
+      .filter(Boolean);
+    if (!stops.length) continue;
+    // 同方向多筆（子路線）取站數最多的一筆
+    if (!byDir.has(dir) || stops.length > byDir.get(dir).length) byDir.set(dir, stops);
+  }
+  const directions = [...byDir.entries()].sort((a, b) => a[0] - b[0]).map(([dir, stops]) => ({
+    direction: dir === 0 ? "去程" : dir === 1 ? "返程" : "循環",
+    from: stops[0],
+    to: stops[stops.length - 1],
+    stops,
+  }));
+  return { ok: true, source: "TDX 新北市公車路線站序", updatedAt: new Date().toISOString(), route, directions };
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (!url.pathname.startsWith("/api/")) {
       return env.ASSETS.fetch(request);
     }
-    if (url.pathname !== "/api/train" && url.pathname !== "/api/bus") {
+    if (!["/api/train", "/api/bus", "/api/bus-stops"].includes(url.pathname)) {
       return json({ ok: false, error: "not_found" }, 404);
     }
     if (!env.TDX_CLIENT_ID || !env.TDX_CLIENT_SECRET) {
@@ -196,8 +224,11 @@ export default {
     const cached = await cache.match(cacheKey);
     if (cached) return cached;
     try {
-      const data = url.pathname === "/api/train" ? await handleTrain(env, ctx) : await handleBus(env, url);
-      const res = json(data, 200, { "cache-control": `public, max-age=${CACHE_TTL}` });
+      const data = url.pathname === "/api/train" ? await handleTrain(env, ctx)
+        : url.pathname === "/api/bus-stops" ? await handleBusStops(env, url)
+        : await handleBus(env, url);
+      const ttl = url.pathname === "/api/bus-stops" ? 21600 : CACHE_TTL; // 站序快取6小時
+      const res = json(data, data.ok === false ? 400 : 200, { "cache-control": data.ok === false ? "no-store" : `public, max-age=${ttl}` });
       ctx.waitUntil(cache.put(cacheKey, res.clone()));
       return res;
     } catch (e) {
