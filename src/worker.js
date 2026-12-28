@@ -10,6 +10,18 @@ const TRAIN_STATIONS = [
   { id: "1075", name: "鳳鳴站" },
 ];
 const BUS_ROUTES = ["F651", "F652", "F653", "F655", "F656", "F657"];
+// 一般公車（點開才查站序/即時，快取保護額度）
+const GENERAL_ROUTES = {
+  NewTaipei: ["702","731","851","917","939副","981","捷運鶯桃福德站-銘傳大學(桃園校區)"],
+  Taoyuan: ["103A","265","266","267","5101","L115","L117","T120","T122"],
+};
+function routeCity(url){
+  const route=url.searchParams.get("route")||"";
+  const city=url.searchParams.get("city")||"NewTaipei";
+  if(BUS_ROUTES.includes(route)) return {route,city:"NewTaipei"};
+  if(GENERAL_ROUTES[city] && GENERAL_ROUTES[city].includes(route)) return {route,city};
+  return null;
+}
 
 let tokenCache = { token: null, expiresAt: 0 };
 
@@ -190,11 +202,10 @@ async function handleBus(env, url) {
 
 // 路線站序（路線圖）：TDX 新北公車 StopOfRoute，站序很少變，快取 6 小時省額度
 async function handleBusStops(env, url) {
-  const route = url.searchParams.get("route") || "";
-  if (!BUS_ROUTES.includes(route)) {
-    return { ok: false, error: "bad_route", message: "路線不存在" };
-  }
-  const rows = await tdxGet(env, `/v2/Bus/StopOfRoute/City/NewTaipei/${route}?$format=JSON`);
+  const rc = routeCity(url);
+  if (!rc) return { ok: false, error: "bad_route", message: "路線不存在" };
+  const {route, city} = rc;
+  const rows = await tdxGet(env, `/v2/Bus/StopOfRoute/City/${city}/${encodeURIComponent(route)}?$format=JSON`);
   const byDir = new Map();
   for (const r of Array.isArray(rows) ? rows : []) {
     const dir = typeof r.Direction === "number" ? r.Direction : 0;
@@ -213,7 +224,22 @@ async function handleBusStops(env, url) {
     to: stops[stops.length - 1],
     stops,
   }));
-  return { ok: true, source: "TDX 新北市公車路線站序", updatedAt: new Date().toISOString(), route, directions };
+  return { ok: true, source: city==="Taoyuan" ? "TDX 桃園市公車路線站序" : "TDX 新北市公車路線站序", updatedAt: new Date().toISOString(), route, directions };
+}
+
+// 單一路線即時到站（點開路線才查，120秒快取）
+async function handleBusEta(env, url) {
+  const rc = routeCity(url);
+  if (!rc) return { ok: false, error: "bad_route", message: "路線不存在" };
+  const {route, city} = rc;
+  let rows = [];
+  try { rows = await tdxGet(env, `/v2/Bus/EstimatedTimeOfArrival/City/${city}/${encodeURIComponent(route)}?$format=JSON`); } catch(e) { rows = []; }
+  const stops = (Array.isArray(rows) ? rows : [])
+    .filter((r) => typeof r.EstimateTime === "number" && r.StopStatus === 0)
+    .sort((a, b) => a.EstimateTime - b.EstimateTime)
+    .slice(0, 10)
+    .map((r) => ({ stop: zh(r.StopName), direction: r.Direction === 0 ? "去程" : r.Direction === 1 ? "返程" : "", minutes: Math.round(r.EstimateTime / 60) }));
+  return { ok: true, source: city==="Taoyuan" ? "TDX 桃園市公車預估到站" : "TDX 新北市公車預估到站", updatedAt: new Date().toISOString(), route, stops };
 }
 
 export default {
@@ -222,7 +248,7 @@ export default {
     if (!url.pathname.startsWith("/api/")) {
       return env.ASSETS.fetch(request);
     }
-    if (!["/api/train", "/api/bus", "/api/bus-stops"].includes(url.pathname)) {
+    if (!["/api/train", "/api/bus", "/api/bus-stops", "/api/bus-eta"].includes(url.pathname)) {
       return json({ ok: false, error: "not_found" }, 404);
     }
     if (!env.TDX_CLIENT_ID || !env.TDX_CLIENT_SECRET) {
@@ -240,6 +266,7 @@ export default {
     try {
       const data = url.pathname === "/api/train" ? await handleTrain(env, ctx)
         : url.pathname === "/api/bus-stops" ? await handleBusStops(env, url)
+        : url.pathname === "/api/bus-eta" ? await handleBusEta(env, url)
         : await handleBus(env, url);
       const ttl = url.pathname === "/api/bus-stops" ? 21600 : CACHE_TTL; // 站序快取6小時
       const res = json(data, data.ok === false ? 400 : 200, { "cache-control": data.ok === false ? "no-store" : `public, max-age=${ttl}` });
