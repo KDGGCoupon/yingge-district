@@ -238,14 +238,35 @@ async function handleBus(env, url, ctx) {
   const routes = only && BUS_ROUTES.includes(only) ? [only] : BUS_ROUTES;
   const out = [];
   let partial = false;
+  // 六線先用一次 $filter 查詢（TDX 每分鐘次數有限，逐線查六次必撞限流）；
+  // 單次查詢失敗或缺線時，只補查缺的那幾線。
+  let grouped = null, mode = "per-route";
+  if (routes.length > 1) {
+    try {
+      const filter = routes.map((r) => `RouteName/Zh_tw eq '${r}'`).join(" or ");
+      const rows = await tdxGet(env, `/v2/Bus/EstimatedTimeOfArrival/City/NewTaipei?$filter=${encodeURIComponent(filter)}&$format=JSON`);
+      if (Array.isArray(rows) && rows.length) {
+        grouped = new Map(routes.map((r) => [r, []]));
+        for (const row of rows) {
+          const name = zh(row.RouteName);
+          if (grouped.has(name)) grouped.get(name).push(row);
+        }
+        if ([...grouped.values()].some((v) => v.length)) mode = "single";
+        else grouped = null;
+      }
+    } catch (e) { grouped = null; }
+  }
   for (const route of routes) {
     // TDX v2 新北市市區公車預估到站（免費新巴士 F651–F657）
-    let rows = [];
-    try {
-      const r = await busEtaRows(env, ctx, "NewTaipei", route);
-      rows = r.rows; if (r.stale) partial = true;
-    } catch (e) {
-      rows = []; partial = true;
+    let rows = grouped ? grouped.get(route) : null;
+    if (!rows || !rows.length) {
+      try {
+        const r = await busEtaRows(env, ctx, "NewTaipei", route);
+        rows = r.rows; if (r.stale) partial = true;
+        if (mode === "single") mode = "single+fill";
+      } catch (e) {
+        rows = rows || []; partial = true;
+      }
     }
     const stops = (Array.isArray(rows) ? rows : [])
       .filter((r) => typeof r.EstimateTime === "number" && r.StopStatus === 0)
@@ -258,7 +279,7 @@ async function handleBus(env, url, ctx) {
       }));
     out.push({ route, stops });
   }
-  return { ok: true, partial, source: "TDX 新北市公車預估到站", updatedAt: new Date().toISOString(), routes: out };
+  return { ok: true, partial, mode, source: "TDX 新北市公車預估到站", updatedAt: new Date().toISOString(), routes: out };
 }
 
 // 路線站序（路線圖）：TDX 新北公車 StopOfRoute，站序很少變，快取 6 小時省額度
