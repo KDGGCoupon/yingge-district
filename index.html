@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>鶯歌專區 Yingge District｜垃圾車・火車・公車・捷運</title>
+<title>鶯歌專區 Yingge District｜火車・公車・捷運・垃圾車</title>
 <meta name="description" content="鶯歌在地生活查詢：垃圾車清運點與時間、台鐵鶯歌/鳳鳴站、免費新巴士F651-F657、三鶯線捷運。給鶯歌鄉親的快速查詢站。">
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:#f6f8f6;color:#222}
@@ -57,19 +57,8 @@ tr.next td{background:#fff8e1;font-weight:800}
 </div></header>
 <main>
 <nav class="tabs">
-<a href="#garbage">🚛 垃圾車</a><a href="#train">🚆 火車</a><a href="#bus">🚌 公車</a><a href="#mrt">🚇 捷運</a>
+<a href="#train">🚆 火車</a><a href="#bus">🚌 公車</a><a href="#mrt">🚇 捷運</a><a href="#garbage">🚛 垃圾車</a>
 </nav>
-
-<section id="garbage"><h2>🚛 垃圾車</h2>
-<p class="muted">鶯歌174個清運點・表定時間・今天收什麼（新北市環保局開放資料）</p>
-<button class="primary" id="locateBtn">📍 定位找最近清運點</button>
-<input id="kw" type="search" placeholder="搜路名，例：鳳鳴路、建國路…">
-<div id="gStatus" class="muted">載入中…</div><div id="gResults"></div>
-<button class="primary" id="garbageBtn">🔄 查垃圾車即時位置</button>
-<div id="garbageLive"><p class="muted">按上面按鈕查鶯歌區出勤中垃圾車現在在哪（約2分鐘更新，全站共用快取）。深夜沒車屬正常。</p></div>
-<a class="btn" href="https://crd-rubbish.epd.ntpc.gov.tw/dispPageBox/Ntpcepd/NtpSMP.aspx?ddsPageID=SIMPLE" target="_blank" rel="noopener">環保局官方垃圾清運查詢 ↗</a>
-<p class="muted">即時位置來源：新北市政府環境保護局開放資料。表定時間僅供參考，假日/颱風可能停收，以環保局公告為準。</p>
-</section>
 
 <section id="train"><h2>🚆 火車（台鐵）</h2>
 <div class="card"><b>鶯歌站</b>（文化路68-1號）<br><span class="muted">區間車為主，首班約05:24南下／05:39北上，末班約23點多（2026/12/18時刻表，改點會變）</span></div>
@@ -118,6 +107,17 @@ tr.next td{background:#fff8e1;font-weight:800}
 <p>班距：尖峰（06:30–08:30、17:30–19:30）約<b>6分鐘</b>一班，離峰/假日約<b>8分鐘</b>；首班06:00、末班00:00（兩端點）。</p>
 <p class="muted"><span class="badge">班距推估</span> 非即時到站，TDX不支援新北捷運即時看板；實際以新北捷運官網為準。</p>
 </section>
+
+<section id="garbage"><h2>🚛 垃圾車</h2>
+<p class="muted">鶯歌174個清運點・表定時間・今天收什麼（新北市環保局開放資料）</p>
+<button class="primary" id="locateBtn">📍 定位找最近清運點</button>
+<input id="kw" type="search" placeholder="搜路名，例：鳳鳴路、建國路…">
+<div id="gStatus" class="muted">載入中…</div><div id="gResults"></div>
+<button class="primary" id="garbageBtn">🔄 查垃圾車即時位置</button>
+<div id="garbageLive"><p class="muted">按上面按鈕查鶯歌區出勤中垃圾車現在在哪（約2分鐘更新，全站共用快取）。深夜沒車屬正常。</p></div>
+<a class="btn" href="https://crd-rubbish.epd.ntpc.gov.tw/dispPageBox/Ntpcepd/NtpSMP.aspx?ddsPageID=SIMPLE" target="_blank" rel="noopener">環保局官方垃圾清運查詢 ↗</a>
+<p class="muted">即時位置來源：新北市政府環境保護局開放資料。表定時間僅供參考，假日/颱風可能停收，以環保局公告為準。</p>
+</section>
 </main>
 <footer>鶯歌專區 Yingge District・在地鄉親生活查詢<br>
 資料來源：新北市環保局開放資料、鶯歌區公所、新北捷運、台鐵。班次與時間以各官方公告為準。<br>
@@ -154,8 +154,10 @@ function renderDefault(){
  const now=new Date();const mins=now.getHours()*60+now.getMinutes();
  const upcoming=STOPS.filter(s=>{const[h,m]=s[5].split(":").map(Number);return h*60+m>=mins&&(s[9]>>now.getDay()&1)})
    .sort((a,b)=>a[5].localeCompare(b[5])).slice(0,5);
+ const preset=["鳳鳴里","鳳福里","鳳祥里"].flatMap(v=>STOPS.filter(s=>s[2]===v).sort((a,b)=>a[5].localeCompare(b[5])).slice(0,2));
  document.getElementById("gResults").innerHTML=
   (favStops.length?`<h3>★ 我的收藏</h3>`+favStops.map(s=>card(s)).join(""):"")+
+  `<h3>預設清運點（鳳鳴里・鳳福里・鳳祥里各2點）</h3>`+preset.map(s=>card(s)).join("")+
   `<h3>接下來要來的（表定）</h3>`+(upcoming.length?upcoming.map(s=>card(s)).join(""):`<p class="muted">今天表定班次已結束</p>`);
 }
 fetch("data/garbage-yingge.json").then(r=>r.json()).then(d=>{
