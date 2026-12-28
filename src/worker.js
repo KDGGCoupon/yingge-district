@@ -277,7 +277,7 @@ export default {
       return env.ASSETS.fetch(request);
     }
     if (!["/api/train", "/api/bus", "/api/bus-stops", "/api/bus-eta", "/api/garbage-trucks"].includes(url.pathname)) {
-      return json({ ok: false, error: "not_found" }, 404);
+      return json({ ok: false, error: "not_found" }, 404, { "cache-control": "no-store" });
     }
     // 垃圾車走新北開放資料，不需 TDX 金鑰；120秒邊緣快取全站共用
     if (url.pathname === "/api/garbage-trucks") {

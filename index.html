@@ -185,7 +185,7 @@ document.getElementById("trainBtn").onclick=()=>loadLive("/api/train","trainLive
   `<table><tr><th>發車時間</th><th>方向</th><th>車種/車次</th><th>往</th><th>狀態</th></tr>`+
   st.trains.map(t=>`<tr><td><b>${esc(fmtTime(t.departure))}</b></td><td>${esc(t.direction)}</td><td>${esc(t.trainType)} ${esc(t.trainNo)}</td><td>${esc(t.ending)}</td><td>${t.scheduledOnly?"表定":t.delay>0?`誤點${t.delay}分`:"準點"}</td></tr>`).join("")+`</table>`
   :`<p class="muted">目前無即將到離站列車</p>`)).join(""));
-document.getElementById("garbageBtn").onclick=()=>loadLive("/api/garbage-trucks","garbageLive",d=>
+document.getElementById("garbageBtn").onclick=()=>loadLive("/api/garbage-trucks?v=1","garbageLive",d=>
  d.trucks.length?`<h3>🚛 鶯歌區出勤中 ${d.count} 輛</h3>`+d.trucks.map(t=>
   `<div class="card"><b>${esc(t.location||"位置回報中")}</b><br><span class="muted">車號 ${esc(t.car)}・回報 ${esc(t.time)}</span>`+
   (t.lat&&t.lng?` <a href="https://www.google.com/maps/search/?api=1&query=${t.lat},${t.lng}" target="_blank" rel="noopener">地圖看位置↗</a>`:"")+`</div>`).join("")
