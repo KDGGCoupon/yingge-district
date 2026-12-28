@@ -101,7 +101,7 @@ async function odTimetable(env, ctx, origin, dest, date, direction, dayOffset) {
     if (ctx) ctx.waitUntil(cache.put(key, new Response(JSON.stringify(rows), { headers: {"content-type":"application/json", "cache-control":"public, max-age=21600"} })));
   }
   const trains = (Array.isArray(rows) ? rows : []).map(r => {
-    const info = r.TrainInfo || {};
+    const info = r.DailyTrainInfo || r.TrainInfo || {};
     const stop = r.OriginStopTime || {};
     return {
       trainNo: info.TrainNo || "",
@@ -113,7 +113,7 @@ async function odTimetable(env, ctx, origin, dest, date, direction, dayOffset) {
       delay: 0, platform: "", scheduledOnly: true, dayOffset,
     };
   }).filter(t => t.trainNo && t.departure);
-  return { trains, cached, rawCount: Array.isArray(rows)?rows.length:-1, rawKeys: Array.isArray(rows)&&rows[0]?Object.keys(rows[0]):[], rawSample: Array.isArray(rows)&&rows[0]?JSON.stringify(rows[0]).slice(0,400):"" };
+  return { trains, cached };
 }
 
 async function handleTrain(env, ctx) {
@@ -139,14 +139,14 @@ async function handleTrain(env, ctx) {
   for (const st of TRAIN_STATIONS) {
     // 時刻表補「再下一班」：北上往臺北、南下往中壢，今日先行（長快取6小時）
     // TDX 每分鐘次數有限，補班用 allSettled，限流的那支下次查詢自動補齊
-    let sched = [], allCached = true; const odDebug = [];
+    let sched = [], allCached = true;
     const jobs = [
       odTimetable(env, ctx, st.id, "1000", now.date, "北上", 0),
       odTimetable(env, ctx, st.id, "1100", now.date, "南下", 0),
     ];
     for (const r of await Promise.allSettled(jobs)) {
-      if (r.status === "fulfilled") { sched.push(...r.value.trains); odDebug.push({n:r.value.trains.length,raw:r.value.rawCount,keys:r.value.rawKeys,sample:r.value.rawSample}); if (!r.value.cached) allCached = false; }
-      else { allCached = false; odDebug.push(String(r.reason && r.reason.message || "err")); }
+      if (r.status === "fulfilled") { sched.push(...r.value.trains); if (!r.value.cached) allCached = false; }
+      else allCached = false;
     }
     const mergePick = (extra) => {
       const byKey = new Map();
@@ -172,7 +172,7 @@ async function handleTrain(env, ctx) {
       for (const r of await Promise.allSettled(jobs2)) if (r.status === "fulfilled") extra.push(...r.value.trains);
       if (extra.length) picked = mergePick(extra);
     }
-    stations.push({ id: st.id, name: st.name, odDebug, trains: picked.map(({_diff, ...t}) => t) });
+    stations.push({ id: st.id, name: st.name, trains: picked.map(({_diff, ...t}) => t) });
   }
   return { ok: true, source: "TDX 臺鐵即時看板＋每日時刻表", updatedAt: new Date().toISOString(), stations };
 }
