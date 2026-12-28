@@ -49,8 +49,9 @@ footer{max-width:720px;margin:0 auto;padding:16px;color:#667;font-size:13px;line
 <section id="train"><h2>🚆 火車（台鐵）</h2>
 <div class="card"><b>鶯歌站</b>（文化路68-1號）<br><span class="muted">區間車為主，首班約05:24南下／05:39北上，末班約23點多（2026/12/18時刻表，改點會變）</span></div>
 <div class="card"><b>鳳鳴站</b><br><span class="muted">鶯歌南下一站，鳳鳴地區通勤用</span></div>
+<button class="primary" id="trainBtn">🔄 查即時到離站（TDX）</button>
+<div id="trainLive"><p class="muted">按上面按鈕查鶯歌／鳳鳴即時看板（約2分鐘更新，全站共用快取省額度）。</p></div>
 <a class="btn" href="https://www.railway.gov.tw/tra-tip-web/tip/tip001/tip112/querybytime" target="_blank" rel="noopener">台鐵官網查時刻表 ↗</a>
-<p class="muted"><span class="badge">待TDX</span> 即時到離站看板需註冊TDX金鑰後串接，目前先連官網查詢，不假裝即時。</p>
 </section>
 
 <section id="bus"><h2>🚌 公車・免費新巴士</h2>
@@ -62,7 +63,9 @@ footer{max-width:720px;margin:0 auto;padding:16px;color:#667;font-size:13px;line
 <tr><td><b>F656</b></td><td>鳳吉理想線</td><td>鶯歌火車站－鳳吉一街</td></tr>
 <tr><td><b>F657</b></td><td>長庚醫療線（經鳳鳴）</td><td>昌福國小－林口長庚總院</td></tr></table>
 <a class="btn" href="https://www.yingge.ntpc.gov.tw/uploaddowndoc?file=yingge01/202609010720240.pdf&filedisplay=115%E5%B9%B4%E5%BA%A6%E6%96%B0%E5%8C%97%E5%B8%82%E6%96%B0%E5%B7%B4%E5%A3%AB%28%E9%B6%AF%E6%AD%8C%E5%8D%80%29%E6%99%82%E5%88%BB%E8%A1%A8.pdf&flag=doc" target="_blank" rel="noopener">區公所官方時刻表（PDF）↗</a>
-<p class="muted"><span class="badge">待TDX</span> 免費巴士與一般公車即時到站需TDX金鑰，目前先給路線與官方班表。洽詢：鶯歌區公所 02-2678-0202</p>
+<button class="primary" id="busBtn">🔄 查免費巴士即時到站（TDX）</button>
+<div id="busLive"><p class="muted">按上面按鈕查 F651–F657 即時到站；查不到即時就看官方班表。</p></div>
+<p class="muted">洽詢：鶯歌區公所 02-2678-0202</p>
 </section>
 
 <section id="mrt"><h2>🚇 三鶯線捷運</h2>
@@ -135,4 +138,22 @@ document.getElementById("locateBtn").onclick=()=>{
   st.textContent="定位完成";
  },()=>st.textContent="定位失敗，請允許定位或用搜尋路名");
 };
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+async function loadLive(path,elId,render){
+ const el=document.getElementById(elId);el.innerHTML=`<p class="muted">查詢中…</p>`;
+ try{
+  const r=await fetch(path);const d=await r.json();
+  if(!d.ok){el.innerHTML=`<p class="muted"><span class="badge">待設定</span> ${esc(d.message||"即時資料尚未開通")}，先用下方班表／官網查詢。</p>`;return;}
+  el.innerHTML=render(d)+`<p class="muted">${esc(d.source)}・更新 ${new Date(d.updatedAt).toLocaleTimeString("zh-TW",{hour:"2-digit",minute:"2-digit"})}</p>`;
+ }catch(e){el.innerHTML=`<p class="muted">即時查詢失敗，先用班表／官網查詢。</p>`;}
+}
+document.getElementById("trainBtn").onclick=()=>loadLive("/api/train","trainLive",d=>
+ d.stations.map(st=>`<h3>${esc(st.name)} 即時看板</h3>`+(st.trains.length?
+  `<table><tr><th>時間</th><th>方向</th><th>車種/車次</th><th>往</th><th>狀態</th></tr>`+
+  st.trains.map(t=>`<tr><td><b>${esc((t.departure||t.arrival).slice(11,16))}</b></td><td>${esc(t.direction)}</td><td>${esc(t.trainType)} ${esc(t.trainNo)}</td><td>${esc(t.ending)}</td><td>${t.delay>0?`誤點${t.delay}分`:"準點"}</td></tr>`).join("")+`</table>`
+  :`<p class="muted">目前無即將到離站列車</p>`)).join(""));
+document.getElementById("busBtn").onclick=()=>loadLive("/api/bus","busLive",d=>
+ d.routes.map(r=>`<div class="card"><b>${esc(r.route)}</b> `+(r.stops.length?
+  r.stops.map(s=>`<span class="tag">${esc(s.stop)} ${esc(s.direction)} 約${s.minutes}分</span>`).join("")
+  :`<span class="muted">目前無即時到站資料，看官方班表</span>`)+`</div>`).join(""));
 </script></body></html>

@@ -26,3 +26,8 @@
 3. Cloudflare 建 Workers 專案 yingge，連 repo 部署
 4. 綁自訂網域 yingge.kdggcoupon.com
 5. （之後）註冊 TDX 拿金鑰，金鑰放 Worker 後端，串火車/公車即時
+
+## TDX 即時（2026-12-28 串接）
+- Worker `src/worker.js`：`/api/train`（鶯歌1070/鳳鳴1075，TDX v2 LiveBoard）、`/api/bus`（F651–F657，TDX v2 新北公車 ETA）
+- 金鑰只放 Cloudflare Worker 機密 `TDX_CLIENT_ID` / `TDX_CLIENT_SECRET`，不進 repo；無金鑰回 503 待設定
+- 邊緣快取 120 秒共用，保護免費額度；前端按鈕觸發查詢，失敗退回班表/官網
