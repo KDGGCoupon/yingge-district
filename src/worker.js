@@ -212,7 +212,28 @@ async function handleTrainTimetable(env, ctx, url) {
   return { ok:true, source:"TDX 臺鐵每日時刻表", date:now.date, station:st.name, direction, partial: okCount < dests.length, count:trains.length, trains };
 }
 
-async function handleBus(env, url) {
+// 逐路線到站快取：TDX 免費額度每分鐘次數有限，/api/bus 一次查六線很容易撞限流，
+// 最後一線（F657）常被擋。逐線快取 120 秒，失敗時先用上一份好資料（10 分鐘內），
+// 下次查詢只重試失敗那線，不六線一起重打 TDX。
+async function busEtaRows(env, ctx, city, route) {
+  const cache = caches.default;
+  const key = new Request(`https://yingge-cache.local/bus-eta/${city}/${encodeURIComponent(route)}`);
+  let cached = null;
+  const hit = await cache.match(key);
+  if (hit) { try { cached = await hit.json(); } catch (e) {} }
+  if (cached && Date.now() - cached.fetchedAt < CACHE_TTL * 1000) return { rows: cached.rows, stale: false };
+  try {
+    const rows = await tdxGet(env, `/v2/Bus/EstimatedTimeOfArrival/City/${city}/${encodeURIComponent(route)}?$format=JSON`);
+    const payload = { rows: Array.isArray(rows) ? rows : [], fetchedAt: Date.now() };
+    if (ctx) ctx.waitUntil(cache.put(key, new Response(JSON.stringify(payload), { headers: { "content-type": "application/json", "cache-control": "public, max-age=600" } })));
+    return { rows: payload.rows, stale: false };
+  } catch (e) {
+    if (cached) return { rows: cached.rows, stale: true };
+    throw e;
+  }
+}
+
+async function handleBus(env, url, ctx) {
   const only = url.searchParams.get("route");
   const routes = only && BUS_ROUTES.includes(only) ? [only] : BUS_ROUTES;
   const out = [];
@@ -221,7 +242,8 @@ async function handleBus(env, url) {
     // TDX v2 新北市市區公車預估到站（免費新巴士 F651–F657）
     let rows = [];
     try {
-      rows = await tdxGet(env, `/v2/Bus/EstimatedTimeOfArrival/City/NewTaipei/${route}?$format=JSON`);
+      const r = await busEtaRows(env, ctx, "NewTaipei", route);
+      rows = r.rows; if (r.stale) partial = true;
     } catch (e) {
       rows = []; partial = true;
     }
@@ -267,12 +289,12 @@ async function handleBusStops(env, url) {
 }
 
 // 單一路線即時到站（點開路線才查，120秒快取）
-async function handleBusEta(env, url) {
+async function handleBusEta(env, url, ctx) {
   const rc = routeCity(url);
   if (!rc) return { ok: false, error: "bad_route", message: "路線不存在" };
   const {route, city} = rc;
   let rows = [], partial = false;
-  try { rows = await tdxGet(env, `/v2/Bus/EstimatedTimeOfArrival/City/${city}/${encodeURIComponent(route)}?$format=JSON`); } catch(e) { rows = []; partial = true; }
+  try { const r = await busEtaRows(env, ctx, city, route); rows = r.rows; partial = r.stale; } catch(e) { rows = []; partial = true; }
   const stops = (Array.isArray(rows) ? rows : [])
     .filter((r) => typeof r.EstimateTime === "number" && r.StopStatus === 0)
     .sort((a, b) => a.EstimateTime - b.EstimateTime)
@@ -347,8 +369,8 @@ export default {
       const data = url.pathname === "/api/train" ? await handleTrain(env, ctx)
         : url.pathname === "/api/train-timetable" ? await handleTrainTimetable(env, ctx, url)
         : url.pathname === "/api/bus-stops" ? await handleBusStops(env, url)
-        : url.pathname === "/api/bus-eta" ? await handleBusEta(env, url)
-        : await handleBus(env, url);
+        : url.pathname === "/api/bus-eta" ? await handleBusEta(env, url, ctx)
+        : await handleBus(env, url, ctx);
       // 站序/時刻表快取6小時；partial（部分抓取失敗）只快取30秒，讓下次查詢能補齊，不把空白留住
       const ttl = data.partial ? 30 : (url.pathname === "/api/bus-stops" || url.pathname === "/api/train-timetable") ? 21600 : CACHE_TTL;
       const res = json(data, data.ok === false ? 400 : 200, { "cache-control": data.ok === false ? "no-store" : `public, max-age=${ttl}` });
