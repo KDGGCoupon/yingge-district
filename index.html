@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>鶯歌專區 Yingge District｜垃圾車・火車・公車・捷運</title>
+<meta name="description" content="鶯歌在地生活查詢：垃圾車清運點與時間、台鐵鶯歌/鳳鳴站、免費新巴士F651-F657、三鶯線捷運。給鶯歌鄉親的快速查詢站。">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:#f6f8f6;color:#222}
+header{background:#1a7f4b;color:#fff;text-align:center;padding:18px 14px 12px}
+header h1{margin:0;font-size:26px}header p{margin:4px 0 8px;opacity:.92;font-size:14px}
+.sister{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.sister a{color:#fff;background:rgba(255,255,255,.18);padding:5px 12px;border-radius:999px;text-decoration:none;font-size:14px;font-weight:700}
+main{max-width:720px;margin:0 auto;padding:12px}
+nav.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}
+nav.tabs a{flex:1;text-align:center;background:#fff;border:1.5px solid #1a7f4b;color:#1a7f4b;border-radius:12px;padding:11px 4px;text-decoration:none;font-weight:700;font-size:15px}
+section{background:#fff;border-radius:14px;padding:16px;margin:12px 0;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+h2{margin:0 0 10px;font-size:20px}.muted{color:#667;font-size:13px}
+.card{border:1px solid #e3e3e3;border-radius:12px;padding:12px;margin:8px 0}
+.big{font-size:24px;font-weight:800;color:#1a7f4b}
+.tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;margin:2px;background:#e8f5ee;color:#1a7f4b}
+.tag.off{background:#eee;color:#999;text-decoration:line-through}
+button,input{font-size:16px;padding:11px 14px;border-radius:10px;border:1px solid #ccc}
+button.primary{background:#1a7f4b;color:#fff;border-color:#1a7f4b;font-weight:700;width:100%}
+input{width:100%;margin:8px 0}
+a.btn{display:block;text-align:center;background:#c8102e;color:#fff;border-radius:10px;padding:12px;text-decoration:none;font-weight:700;margin:8px 0}
+table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;border-bottom:1px solid #eee;text-align:left}
+footer{max-width:720px;margin:0 auto;padding:16px;color:#667;font-size:13px;line-height:1.7}
+.badge{display:inline-block;background:#fff8e1;color:#7a5b00;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700}
+</style></head><body>
+<header>
+<h1>🏺 鶯歌專區</h1><p>Yingge District・給鶯歌鄉親的生活查詢</p>
+<div class="sister">
+<a href="https://kdggcoupon.com">🍗 肯德基優惠 KDGG</a>
+<a href="https://psk.kdggcoupon.com">🍕 必勝客優惠 PSK</a>
+<a href="https://deals.kdggcoupon.com">🎁 其他優惠總整理</a>
+</div></header>
+<main>
+<nav class="tabs">
+<a href="#garbage">🚛 垃圾車</a><a href="#train">🚆 火車</a><a href="#bus">🚌 公車</a><a href="#mrt">🚇 捷運</a>
+</nav>
+
+<section id="garbage"><h2>🚛 垃圾車</h2>
+<p class="muted">鶯歌174個清運點・表定時間・今天收什麼（新北市環保局開放資料）</p>
+<button class="primary" id="locateBtn">📍 定位找最近清運點</button>
+<input id="kw" type="search" placeholder="搜路名，例：鳳鳴路、建國路…">
+<div id="gStatus" class="muted">載入中…</div><div id="gResults"></div>
+<p class="muted">即時車輛位置：待上線後以伺服器代理串接（約2分鐘更新）。表定時間僅供參考，假日/颱風可能停收，以環保局公告為準。</p>
+</section>
+
+<section id="train"><h2>🚆 火車（台鐵）</h2>
+<div class="card"><b>鶯歌站</b>（文化路68-1號）<br><span class="muted">區間車為主，首班約05:24南下／05:39北上，末班約23點多（2026/12/18時刻表，改點會變）</span></div>
+<div class="card"><b>鳳鳴站</b><br><span class="muted">鶯歌南下一站，鳳鳴地區通勤用</span></div>
+<a class="btn" href="https://www.railway.gov.tw/tra-tip-web/tip/tip001/tip112/querybytime" target="_blank" rel="noopener">台鐵官網查時刻表 ↗</a>
+<p class="muted"><span class="badge">待TDX</span> 即時到離站看板需註冊TDX金鑰後串接，目前先連官網查詢，不假裝即時。</p>
+</section>
+
+<section id="bus"><h2>🚌 公車・免費新巴士</h2>
+<table><tr><th>路線</th><th>名稱</th><th>起訖</th></tr>
+<tr><td><b>F651</b></td><td>二橋建德線</td><td>鶯歌火車站－二橋</td></tr>
+<tr><td><b>F652</b></td><td>幸福巴士延伸線</td><td>鶯歌區公所－區公所（12:30班次預約制）</td></tr>
+<tr><td><b>F653</b></td><td>國際新城線</td><td>鶯歌火車站－林長壽圖書館</td></tr>
+<tr><td><b>F655</b></td><td>長庚醫療線（經大湖）</td><td>鶯歌區公所－林口長庚總院</td></tr>
+<tr><td><b>F656</b></td><td>鳳吉理想線</td><td>鶯歌火車站－鳳吉一街</td></tr>
+<tr><td><b>F657</b></td><td>長庚醫療線（經鳳鳴）</td><td>昌福國小－林口長庚總院</td></tr></table>
+<a class="btn" href="https://www.yingge.ntpc.gov.tw/uploaddowndoc?file=yingge01/202609010720240.pdf&filedisplay=115%E5%B9%B4%E5%BA%A6%E6%96%B0%E5%8C%97%E5%B8%82%E6%96%B0%E5%B7%B4%E5%A3%AB%28%E9%B6%AF%E6%AD%8C%E5%8D%80%29%E6%99%82%E5%88%BB%E8%A1%A8.pdf&flag=doc" target="_blank" rel="noopener">區公所官方時刻表（PDF）↗</a>
+<p class="muted"><span class="badge">待TDX</span> 免費巴士與一般公車即時到站需TDX金鑰，目前先給路線與官方班表。洽詢：鶯歌區公所 02-2678-0202</p>
+</section>
+
+<section id="mrt"><h2>🚇 三鶯線捷運</h2>
+<table><tr><th>站碼</th><th>站名</th><th>去哪</th></tr>
+<tr><td>LB08</td><td>鶯歌車站</td><td>轉台鐵、新北市美術館</td></tr>
+<tr><td>LB09</td><td>陶瓷老街</td><td>陶瓷老街、陶瓷博物館</td></tr>
+<tr><td>LB10</td><td>國華</td><td>國華路一帶</td></tr>
+<tr><td>LB11</td><td>永吉公園</td><td>永吉公園</td></tr>
+<tr><td>LB12</td><td>鶯桃福德</td><td>福德一路，端點站</td></tr></table>
+<p>班距：尖峰（06:30–08:30、17:30–19:30）約<b>6分鐘</b>一班，離峰/假日約<b>8分鐘</b>；首班06:00、末班00:00（兩端點）。</p>
+<p class="muted"><span class="badge">班距推估</span> 非即時到站，TDX不支援新北捷運即時看板；實際以新北捷運官網為準。</p>
+</section>
+</main>
+<footer>鶯歌專區 Yingge District・在地鄉親生活查詢<br>
+資料來源：新北市環保局開放資料、鶯歌區公所、新北捷運、台鐵。班次與時間以各官方公告為準。<br>
+省錢查優惠：<a href="https://kdggcoupon.com">KDGG肯德雞雞</a>・<a href="https://psk.kdggcoupon.com">PSK必省客</a>・<a href="https://deals.kdggcoupon.com">Deals蒂爾絲</a></footer>
+<script>
+const DAY=["日","一","二","三","四","五","六"];
+let STOPS=[];
+function dist(a,b,c,d){const R=6371,x=(c-a)*Math.PI/180,y=(d-b)*Math.PI/180;const h=Math.sin(x/2)**2+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(y/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+function info(s){
+ const now=new Date(),today=now.getDay();
+ const types=[["一般垃圾",s[9]],["回收",s[10]],["廚餘",s[11]]];
+ const todayTypes=types.filter(([,m])=>m>>today&1).map(([n])=>n);
+ let cd="今天不收";
+ if(todayTypes.length){const[h,m]=s[5].split(":").map(Number);const t=new Date(now);t.setHours(h,m,0,0);
+  const diff=Math.round((t-now)/60000);cd=diff>=0?`還有約${diff}分鐘（${s[5]}）`:`今天${s[5]}已過`;}
+ return{todayTypes,cd};
+}
+function card(s,extra=""){
+ const i=info(s);
+ const favs=JSON.parse(localStorage.getItem("yinggeFav")||"[]");
+ const isFav=favs.includes(s[1]);
+ return `<div class="card"><b>${s[1]}</b> <span class="muted">${s[2]}・${s[6]} ${s[7]}${extra}</span>
+ <div>今天收：<b>${i.todayTypes.join("、")||"不收"}</b>｜表定 <span class="big">${s[5]}</span> ${i.cd}</div>
+ <div>${[0,1,2,3,4,5,6].map(d=>`<span class="tag${s[9]>>d&1?"":" off"}">${DAY[d]}</span>`).join("")}
+ <button onclick="toggleFav('${s[1].replace(/'/g,"")}')">${isFav?"★已收藏":"☆收藏"}</button>
+ <a href="https://www.google.com/maps/search/?api=1&query=${s[3]},${s[4]}" target="_blank" rel="noopener">地圖導航↗</a></div></div>`;
+}
+function toggleFav(name){let f=JSON.parse(localStorage.getItem("yinggeFav")||"[]");
+ f=f.includes(name)?f.filter(x=>x!==name):[...f,name];
+ localStorage.setItem("yinggeFav",JSON.stringify(f));renderDefault();}
+function renderDefault(){
+ const favs=JSON.parse(localStorage.getItem("yinggeFav")||"[]");
+ const favStops=STOPS.filter(s=>favs.includes(s[1]));
+ const now=new Date();const mins=now.getHours()*60+now.getMinutes();
+ const upcoming=STOPS.filter(s=>{const[h,m]=s[5].split(":").map(Number);return h*60+m>=mins&&(s[9]>>now.getDay()&1)})
+   .sort((a,b)=>a[5].localeCompare(b[5])).slice(0,5);
+ document.getElementById("gResults").innerHTML=
+  (favStops.length?`<h3>★ 我的收藏</h3>`+favStops.map(s=>card(s)).join(""):"")+
+  `<h3>接下來要來的（表定）</h3>`+(upcoming.length?upcoming.map(s=>card(s)).join(""):`<p class="muted">今天表定班次已結束</p>`);
+}
+fetch("data/garbage-yingge.json").then(r=>r.json()).then(d=>{
+ STOPS=d.stops;
+ document.getElementById("gStatus").textContent=`共${STOPS.length}個清運點・資料更新 ${d.updatedAt.slice(0,10)}`;
+ renderDefault();
+}).catch(()=>document.getElementById("gStatus").textContent="資料載入失敗，請重新整理");
+document.getElementById("kw").addEventListener("input",e=>{
+ const q=e.target.value.trim();if(!q)return renderDefault();
+ const hits=STOPS.filter(s=>(s[1]+s[2]).includes(q)).slice(0,10);
+ document.getElementById("gResults").innerHTML=hits.length?hits.map(s=>card(s)).join(""):`<p class="muted">查不到，換個路名試試</p>`;
+});
+document.getElementById("locateBtn").onclick=()=>{
+ const st=document.getElementById("gStatus");st.textContent="定位中…";
+ navigator.geolocation.getCurrentPosition(p=>{
+  const{latitude:la,longitude:lo}=p.coords;
+  const near=[...STOPS].map(s=>[dist(la,lo,s[3],s[4]),s]).sort((a,b)=>a[0]-b[0]).slice(0,3);
+  document.getElementById("gResults").innerHTML=`<h3>離你最近的3個清運點</h3>`+
+   near.map(([d,s])=>card(s,`・約${d<1?Math.round(d*1000)+"公尺":d.toFixed(1)+"公里"}`)).join("");
+  st.textContent="定位完成";
+ },()=>st.textContent="定位失敗，請允許定位或用搜尋路名");
+};
+</script></body></html>
