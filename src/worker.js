@@ -177,6 +177,32 @@ async function handleTrain(env, ctx) {
   return { ok: true, source: "TDX 臺鐵即時看板＋每日時刻表", updatedAt: new Date().toISOString(), stations };
 }
 
+
+// 車站當日時刻表（點開才查）：OD 時刻表多目的地合併去重，涵蓋短程終點班次
+// 北上往樹林+臺北、南下往桃園+內壢+中壢；每支 OD 快取6小時（odTimetable 內建）
+async function handleTrainTimetable(env, ctx, url) {
+  const station = url.searchParams.get("station") || "";
+  const dir = url.searchParams.get("dir") || "";
+  const st = TRAIN_STATIONS.find(x => x.id === station);
+  if (!st || !["north","south"].includes(dir)) return { ok:false, error:"bad_params", message:"車站或方向不存在" };
+  const direction = dir === "north" ? "北上" : "南下";
+  const dests = dir === "north" ? ["1040","1000"] : ["1080","1090","1100"];
+  const now = taipeiNow();
+  const byKey = new Map(); let okCount = 0;
+  for (const dest of dests) {
+    try {
+      const r = await odTimetable(env, ctx, station, dest, now.date, direction, 0);
+      okCount++;
+      for (const t of r.trains) byKey.set(`${t.trainNo}|${t.departure}`, t);
+    } catch(e) { /* 單支失敗/限流不擋其他目的地 */ }
+  }
+  if (!okCount) throw new Error("TDX 429");
+  const trains = [...byKey.values()]
+    .map(t => ({ trainNo:t.trainNo, trainType:t.trainType, ending:t.ending, departure:t.departure }))
+    .sort((a,b) => (depMins(a.departure) ?? 9999) - (depMins(b.departure) ?? 9999));
+  return { ok:true, source:"TDX 臺鐵每日時刻表", date:now.date, station:st.name, direction, partial: okCount < dests.length, count:trains.length, trains };
+}
+
 async function handleBus(env, url) {
   const only = url.searchParams.get("route");
   const routes = only && BUS_ROUTES.includes(only) ? [only] : BUS_ROUTES;
@@ -276,7 +302,7 @@ export default {
     if (!url.pathname.startsWith("/api/")) {
       return env.ASSETS.fetch(request);
     }
-    if (!["/api/train", "/api/bus", "/api/bus-stops", "/api/bus-eta", "/api/garbage-trucks"].includes(url.pathname)) {
+    if (!["/api/train", "/api/train-timetable", "/api/bus", "/api/bus-stops", "/api/bus-eta", "/api/garbage-trucks"].includes(url.pathname)) {
       return json({ ok: false, error: "not_found" }, 404, { "cache-control": "no-store" });
     }
     // 垃圾車走新北開放資料，不需 TDX 金鑰；120秒邊緣快取全站共用
@@ -309,10 +335,11 @@ export default {
     if (cached) return cached;
     try {
       const data = url.pathname === "/api/train" ? await handleTrain(env, ctx)
+        : url.pathname === "/api/train-timetable" ? await handleTrainTimetable(env, ctx, url)
         : url.pathname === "/api/bus-stops" ? await handleBusStops(env, url)
         : url.pathname === "/api/bus-eta" ? await handleBusEta(env, url)
         : await handleBus(env, url);
-      const ttl = url.pathname === "/api/bus-stops" ? 21600 : CACHE_TTL; // 站序快取6小時
+      const ttl = (url.pathname === "/api/bus-stops" || url.pathname === "/api/train-timetable") ? 21600 : CACHE_TTL; // 站序/時刻表快取6小時
       const res = json(data, data.ok === false ? 400 : 200, { "cache-control": data.ok === false ? "no-store" : `public, max-age=${ttl}` });
       ctx.waitUntil(cache.put(cacheKey, res.clone()));
       return res;

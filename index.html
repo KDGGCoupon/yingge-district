@@ -43,6 +43,8 @@ ol.stops li.term{font-weight:800}
 .term-tag{display:inline-block;background:#1a7f4b;color:#fff;border-radius:6px;padding:1px 7px;font-size:12px;margin-left:6px;vertical-align:1px}
 .seq{color:#999;font-size:12px;margin-right:6px}
 tr.yingge td{background:#e8f5ee;font-weight:700}
+tr.next td{background:#fff8e1;font-weight:800}
+.tt-scroll{max-height:420px;overflow:auto}
 .grp{margin:18px 0 6px;font-size:17px;color:#1a7f4b}.grp-note{color:#667;font-size:13px;margin:2px 0 8px}
 .yg-tag{display:inline-block;background:#1a7f4b;color:#fff;border-radius:6px;padding:1px 7px;font-size:12px;margin-left:6px;vertical-align:1px}
 </style></head><body>
@@ -74,6 +76,12 @@ tr.yingge td{background:#e8f5ee;font-weight:700}
 <div class="card"><b>鳳鳴站</b><br><span class="muted">鶯歌南下一站，鳳鳴地區通勤用</span></div>
 <button class="primary" id="trainBtn">🔄 查即時到離站（TDX）</button>
 <div id="trainLive"><p class="muted">按上面按鈕查鶯歌／鳳鳴即時看板（約2分鐘更新，全站共用快取省額度）。</p></div>
+<h3 class="grp">🕐 當日時刻表（點開看）</h3>
+<p class="grp-note">發車時間・車種車次・往哪，TDX 每日時刻表，點開才查、快取6小時。黃底為下一班。</p>
+<div class="route tt" data-station="1070" data-dir="north"><button type="button" aria-expanded="false"><span class="code">鶯歌站</span><span class="rname">北上時刻表<span class="ends">往樹林・板橋・臺北・基隆</span></span><span class="chev">時刻表 ▾</span></button><div class="routemap"><p class="muted">載入時刻表中…</p></div></div>
+<div class="route tt" data-station="1070" data-dir="south"><button type="button" aria-expanded="false"><span class="code">鶯歌站</span><span class="rname">南下時刻表<span class="ends">往桃園・中壢・新竹</span></span><span class="chev">時刻表 ▾</span></button><div class="routemap"><p class="muted">載入時刻表中…</p></div></div>
+<div class="route tt" data-station="1075" data-dir="north"><button type="button" aria-expanded="false"><span class="code">鳳鳴站</span><span class="rname">北上時刻表<span class="ends">往鶯歌・樹林・板橋・臺北</span></span><span class="chev">時刻表 ▾</span></button><div class="routemap"><p class="muted">載入時刻表中…</p></div></div>
+<div class="route tt" data-station="1075" data-dir="south"><button type="button" aria-expanded="false"><span class="code">鳳鳴站</span><span class="rname">南下時刻表<span class="ends">往桃園・中壢・新竹</span></span><span class="chev">時刻表 ▾</span></button><div class="routemap"><p class="muted">載入時刻表中…</p></div></div>
 <a class="btn" href="https://www.railway.gov.tw/tra-tip-web/tip/tip001/tip112/querybytime" target="_blank" rel="noopener">台鐵官網查時刻表 ↗</a>
 </section>
 
@@ -196,7 +204,7 @@ document.getElementById("busBtn").onclick=()=>loadLive("/api/bus","busLive",d=>
   :`<span class="muted">目前無即時到站資料，看官方班表</span>`)+`</div>`).join(""));
 
 // 免費巴士路線圖：點展開才抓站序（TDX，伺服器快取6小時）
-document.querySelectorAll(".route").forEach(box=>{
+document.querySelectorAll(".route:not(.tt)").forEach(box=>{
  const btn=box.querySelector("button"),panel=box.querySelector(".routemap"),route=box.dataset.route,city=box.dataset.city||"NewTaipei";
  let loaded=false;
  btn.onclick=async()=>{
@@ -219,6 +227,35 @@ document.querySelectorAll(".route").forEach(box=>{
    loaded=true;
   }catch(e){
    panel.innerHTML=etaHtml+`<p class="muted">站序暫時抓不到（待確認），請查桃園市／大臺北公車動態。</p>`;
+  }
+ };
+});
+
+// 火車當日時刻表：點開才抓（TDX，伺服器快取6小時）
+document.querySelectorAll(".route.tt").forEach(box=>{
+ const btn=box.querySelector("button"),panel=box.querySelector(".routemap");
+ let loaded=false;
+ btn.onclick=async()=>{
+  const open=box.classList.toggle("open");
+  btn.setAttribute("aria-expanded",open);
+  btn.querySelector(".chev").textContent=open?"收起 ▴":"時刻表 ▾";
+  if(!open||loaded)return;
+  try{
+   const r=await fetch(`/api/train-timetable?station=${box.dataset.station}&dir=${box.dataset.dir}`);
+   const d=await r.json();
+   if(!d.ok||!d.trains||!d.trains.length)throw new Error("empty");
+   const now=new Date();const nowM=now.getHours()*60+now.getMinutes();
+   let nextMarked=false;
+   const rows=d.trains.map(x=>{
+     const m=String(x.departure).match(/(\d{1,2}):(\d{2})/);const dm=m?Number(m[1])*60+Number(m[2]):null;
+     const isNext=!nextMarked&&dm!==null&&dm>=nowM;if(isNext)nextMarked=true;
+     return `<tr class="${isNext?"next":""}"><td><b>${esc(fmtTime(x.departure))}</b>${isNext?'<span class="term-tag">下一班</span>':""}</td><td>${esc(x.trainType)} ${esc(x.trainNo)}</td><td>${esc(x.ending)}</td></tr>`;
+   }).join("");
+   panel.innerHTML=`<div class="dir">${esc(d.station)} ${esc(d.direction)}・${esc(d.date)}・共${d.count}班</div><div class="tt-scroll"><table><tr><th>發車時間</th><th>車種/車次</th><th>往</th></tr>${rows}</table></div><p class="muted">來源：${esc(d.source)}${d.partial?"（部分資料暫時抓不到，待確認）":""}，實際以台鐵公告為準。</p>`;
+   loaded=true;
+   const nx=panel.querySelector("tr.next");if(nx)nx.scrollIntoView({block:"center"});
+  }catch(e){
+   panel.innerHTML=`<p class="muted">時刻表暫時抓不到（待確認），請稍後再點，或用下方台鐵官網查詢。</p>`;
   }
  };
 });
