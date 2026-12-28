@@ -113,7 +113,7 @@ async function odTimetable(env, ctx, origin, dest, date, direction, dayOffset) {
       delay: 0, platform: "", scheduledOnly: true, dayOffset,
     };
   }).filter(t => t.trainNo && t.departure);
-  return { trains, cached };
+  return { trains, cached, rawCount: Array.isArray(rows)?rows.length:-1, rawKeys: Array.isArray(rows)&&rows[0]?Object.keys(rows[0]):[], rawSample: Array.isArray(rows)&&rows[0]?JSON.stringify(rows[0]).slice(0,400):"" };
 }
 
 async function handleTrain(env, ctx) {
@@ -145,7 +145,7 @@ async function handleTrain(env, ctx) {
       odTimetable(env, ctx, st.id, "1100", now.date, "南下", 0),
     ];
     for (const r of await Promise.allSettled(jobs)) {
-      if (r.status === "fulfilled") { sched.push(...r.value.trains); odDebug.push(r.value.trains.length); if (!r.value.cached) allCached = false; }
+      if (r.status === "fulfilled") { sched.push(...r.value.trains); odDebug.push({n:r.value.trains.length,raw:r.value.rawCount,keys:r.value.rawKeys,sample:r.value.rawSample}); if (!r.value.cached) allCached = false; }
       else { allCached = false; odDebug.push(String(r.reason && r.reason.message || "err")); }
     }
     const mergePick = (extra) => {
