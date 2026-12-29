@@ -40,6 +40,27 @@ button.primary{background:#1a7f4b;color:#fff;border-color:#1a7f4b;font-weight:70
 input{width:100%;margin:8px 0}
 a.btn{display:block;text-align:center;background:#c8102e;color:#fff;border-radius:10px;padding:12px;text-decoration:none;font-weight:700;margin:8px 0}
 table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;border-bottom:1px solid #eee;text-align:left}
+table.train{table-layout:fixed}table.train th,table.train td{white-space:nowrap;vertical-align:middle}
+table.train th:nth-child(1),table.train td:nth-child(1){width:18%}
+table.train th:nth-child(2),table.train td:nth-child(2){width:13%}
+table.train th:nth-child(3),table.train td:nth-child(3){width:33%}
+table.train th:nth-child(4),table.train td:nth-child(4){width:14%}
+table.train th:nth-child(5),table.train td:nth-child(5){width:22%}
+table.ttable th,table.ttable td{white-space:nowrap}
+@media(max-width:560px){
+ section{padding:14px 10px}
+ main{padding:10px 8px}
+ table{font-size:14px}
+ td,th{padding:8px 3px}
+ table.train{font-size:14px;letter-spacing:-.02em}
+ table.train th{font-size:13px;padding:8px 2px}
+ table.train td{padding:9px 2px}
+ table.ttable{font-size:14px}
+}
+@media(max-width:380px){
+ table.train{font-size:13px}
+ table.train th{font-size:12px}
+}
 footer{max-width:720px;margin:0 auto;padding:16px;color:#667;font-size:13px;line-height:1.7}
 .badge{display:inline-block;background:#fff8e1;color:#7a5b00;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700}
 .route{border:1px solid #e3e3e3;border-radius:12px;margin:8px 0;overflow:hidden}
@@ -276,7 +297,7 @@ async function loadLive(path,elId,render){
 }
 document.getElementById("trainBtn").onclick=()=>loadLive("/api/train","trainLive",d=>
  d.stations.map(st=>`<h3>${esc(st.name)} 即時看板</h3>`+(st.trains.length?
-  `<table><tr><th>發車時間</th><th>方向</th><th>車種/車次</th><th>往</th><th>狀態</th></tr>`+
+  `<table class="train"><tr><th>時間</th><th>方向</th><th>車種/車次</th><th>往</th><th>狀態</th></tr>`+
   st.trains.map(t=>`<tr><td><b>${esc(fmtTime(t.departure))}</b></td><td>${esc(t.direction)}</td><td>${esc(t.trainType)} ${esc(t.trainNo)}</td><td>${esc(t.ending)}</td><td>${t.scheduledOnly?"表定":t.delay>0?`誤點${t.delay}分`:"準點"}</td></tr>`).join("")+`</table>`
   :`<p class="muted">目前無即將到離站列車</p>`)).join(""));
 document.getElementById("garbageBtn").onclick=()=>loadLive("/api/garbage-trucks?v=1","garbageLive",d=>
@@ -337,7 +358,7 @@ document.querySelectorAll(".route.tt").forEach(box=>{
      const isNext=!nextMarked&&dm!==null&&dm>=nowM;if(isNext)nextMarked=true;
      return `<tr class="${isNext?"next":""}"><td><b>${esc(fmtTime(x.departure))}</b>${isNext?'<span class="term-tag">下一班</span>':""}</td><td>${esc(x.trainType)} ${esc(x.trainNo)}</td><td>${esc(x.ending)}</td></tr>`;
    }).join("");
-   panel.innerHTML=`<div class="dir">${esc(d.station)} ${esc(d.direction)}・${esc(d.date)}・共${d.count}班</div><div class="tt-scroll"><table><tr><th>發車時間</th><th>車種/車次</th><th>往</th></tr>${rows}</table></div><p class="muted">來源：${esc(d.source)}${d.partial?"（部分資料暫時抓不到，待確認）":""}，實際以台鐵公告為準。</p>`;
+   panel.innerHTML=`<div class="dir">${esc(d.station)} ${esc(d.direction)}・${esc(d.date)}・共${d.count}班</div><div class="tt-scroll"><table class="ttable"><tr><th>時間</th><th>車種/車次</th><th>往</th></tr>${rows}</table></div><p class="muted">來源：${esc(d.source)}${d.partial?"（部分資料暫時抓不到，待確認）":""}，實際以台鐵公告為準。</p>`;
    loaded=true;
    const nx=panel.querySelector("tr.next");if(nx)nx.scrollIntoView({block:"center"});
   }catch(e){
