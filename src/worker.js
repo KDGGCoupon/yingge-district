@@ -13,6 +13,20 @@ const BUS_ROUTES = ["F651", "F652", "F653", "F655", "F656", "F657"];
 // 垃圾車即時位置：新北市資料開放平臺公開接口（政府資料開放授權條款第1版，每2分鐘更新）
 // 該接口 CORS 只允許自家網域，瀏覽器直連會被擋，所以經 Worker 代理＋120秒快取全站共用。
 const GARBAGE_API = "https://data.ntpc.gov.tw/api/datasets/28AB4122-60E1-4065-98E5-ABCCB69AACA6/json";
+// 主要道路影像（鶯歌8支）：官方串流分佈在 cctvatis3 / cctvatis4 兩台主機，
+// 先前前端全部寫死 atis3，掛在 atis4 的路口就播不出來；且瀏覽器跨域直連
+// 還可能被 CORS / Referer 檢查擋下（官方站是自家網域所以沒事）。
+// 改經 Worker 代理：自動試兩台主機、帶官方 Referer、補 CORS、
+// 把播放清單裡的分段網址改寫回本站 /api/cctv/... 同源播放。
+const CCTV_CODES = new Set(["C000238","C000224","C000384","C000222","C000221","C000551","C000552","C000017"]);
+const CCTV_HOSTS = ["cctvatis3.ntpc.gov.tw", "cctvatis4.ntpc.gov.tw"];
+const CCTV_HEADERS = {
+  "user-agent": "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36",
+  "referer": "https://e.ntpc.gov.tw/layer-info/around",
+  "origin": "https://e.ntpc.gov.tw",
+  "accept": "*/*",
+};
+
 // 一般公車（點開才查站序/即時，快取保護額度）
 const GENERAL_ROUTES = {
   NewTaipei: ["702","731","851","917","939副","981","捷運鶯桃福德站-銘傳大學(桃園校區)"],
@@ -349,11 +363,95 @@ async function handleGarbageTrucks() {
   };
 }
 
+// 把播放清單內的分段/子清單網址改寫成本站代理路徑（同源，不再跨域）
+function rewritePlaylist(text, code, upstreamUrl) {
+  const toProxy = (uri) => {
+    try {
+      const u = new URL(uri, upstreamUrl);
+      if (!CCTV_HOSTS.includes(u.hostname)) return uri;
+      return `/api/cctv/${code}/${u.hostname}${u.pathname}${u.search}`;
+    } catch (e) { return uri; }
+  };
+  return text.split(/\r?\n/).map((line) => {
+    const t = line.trim();
+    if (!t) return line;
+    if (t.startsWith("#")) return line.replace(/URI="([^"]+)"/g, (m, uri) => `URI="${toProxy(uri)}"`);
+    return toProxy(t);
+  }).join("\n");
+}
+
+async function fetchCctvUpstream(url) {
+  return fetch(url, { headers: CCTV_HEADERS, signal: AbortSignal.timeout(8000), redirect: "follow" });
+}
+
+// /api/cctv/<code>/live.m3u8            → 自動找對的主機抓播放清單並改寫
+// /api/cctv/<code>/<host>/hls/<code>/…  → 代理分段（.ts）或子清單（.m3u8）
+async function handleCctv(request, url) {
+  const parts = url.pathname.split("/").filter(Boolean); // ["api","cctv",code,...]
+  const code = parts[2] || "";
+  if (!CCTV_CODES.has(code)) return json({ ok: false, error: "bad_cctv" }, 404, { "cache-control": "no-store" });
+  const cors = { "access-control-allow-origin": "*" };
+
+  if (parts.length === 4 && parts[3] === "live.m3u8") {
+    // 兩台主機平行試，哪台回合法播放清單用哪台（掛錯台通常 404/逾時）
+    const attempts = CCTV_HOSTS.map(async (host) => {
+      const upstream = `https://${host}/hls/${code}/live.m3u8`;
+      const res = await fetchCctvUpstream(upstream);
+      if (!res.ok) throw new Error(`${host} ${res.status}`);
+      const text = await res.text();
+      if (!text.includes("#EXTM3U")) throw new Error(`${host} not playlist`);
+      return { host, upstream, text };
+    });
+    try {
+      const win = await Promise.any(attempts);
+      return new Response(rewritePlaylist(win.text, code, win.upstream), {
+        status: 200,
+        headers: { "content-type": "application/vnd.apple.mpegurl; charset=utf-8", "cache-control": "no-store", "x-cctv-host": win.host, ...cors },
+      });
+    } catch (e) {
+      return json({ ok: false, error: "cctv_unavailable", message: "這支影像暫時抓不到，請點官方頁面看" }, 502, { "cache-control": "no-store", ...cors });
+    }
+  }
+
+  const host = parts[3] || "";
+  const rest = parts.slice(4).join("/");
+  if (!CCTV_HOSTS.includes(host) || !rest.startsWith(`hls/${code}/`) || rest.includes("..")) {
+    return json({ ok: false, error: "bad_cctv_path" }, 404, { "cache-control": "no-store" });
+  }
+  const upstream = `https://${host}/${rest}${url.search}`;
+  try {
+    const res = await fetchCctvUpstream(upstream);
+    if (!res.ok) return json({ ok: false, error: "cctv_segment", status: res.status }, 502, { "cache-control": "no-store", ...cors });
+    if (rest.endsWith(".m3u8")) {
+      const text = await res.text();
+      return new Response(rewritePlaylist(text, code, upstream), {
+        status: 200,
+        headers: { "content-type": "application/vnd.apple.mpegurl; charset=utf-8", "cache-control": "no-store", "x-cctv-host": host, ...cors },
+      });
+    }
+    return new Response(res.body, {
+      status: 200,
+      headers: {
+        "content-type": res.headers.get("content-type") || "video/mp2t",
+        "cache-control": "public, max-age=60",
+        "x-cctv-host": host,
+        ...cors,
+      },
+    });
+  } catch (e) {
+    return json({ ok: false, error: "cctv_segment_error" }, 502, { "cache-control": "no-store", ...cors });
+  }
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (!url.pathname.startsWith("/api/")) {
       return env.ASSETS.fetch(request);
+    }
+    // 主要道路影像代理：不需 TDX 金鑰
+    if (url.pathname.startsWith("/api/cctv/")) {
+      return handleCctv(request, url);
     }
     if (!["/api/train", "/api/train-timetable", "/api/bus", "/api/bus-stops", "/api/bus-eta", "/api/garbage-trucks"].includes(url.pathname)) {
       return json({ ok: false, error: "not_found" }, 404, { "cache-control": "no-store" });
