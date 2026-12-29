@@ -65,7 +65,7 @@ table.mrt th:nth-child(3),table.mrt td:nth-child(3){width:52%}
  table.train th{font-size:13px;padding:8px 2px}
  table.train td{padding:9px 2px}
  table.ttable{font-size:14px}
- table.ttable .term-tag{font-size:11px;padding:1px 5px;margin-left:4px}
+ table.ttable .eta-tag{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;background:#e8f5e9;color:#146c2e;font-size:13px;font-weight:700;white-space:nowrap}.eta-tag.soon{background:#c8102e;color:#fff}.eta-tag.wait{background:#fff3cd;color:#7a5a00}.eta-tag.none{background:#eee;color:#666;font-weight:400}.term-tag{font-size:11px;padding:1px 5px;margin-left:4px}
  table.mrt{font-size:14px}
  table.mrt .yg-tag{font-size:11px;padding:1px 5px;margin-left:4px}
  .route>button{gap:8px;padding:12px 10px}
@@ -349,30 +349,65 @@ document.getElementById("busBtn").onclick=()=>loadLive("/api/bus","busLive",d=>
   r.stops.map(s=>`<span class="tag">${esc(s.stop)} ${esc(s.direction)} 約${s.minutes}分</span>`).join("")
   :`<span class="muted">目前無即時到站資料，看官方班表</span>`)+`</div>`).join(""));
 
-// 免費巴士路線圖：點展開才抓站序（TDX，伺服器快取6小時）
+// 路線圖＋即時到站：點展開就抓站序與 TDX 即時到站，逐站顯示；每次點開重新查即時（快取2分鐘省額度）
 document.querySelectorAll(".route:not(.tt)").forEach(box=>{
  const btn=box.querySelector("button"),panel=box.querySelector(".routemap"),route=box.dataset.route,city=box.dataset.city||"NewTaipei";
- let loaded=false;
  btn.onclick=async()=>{
   const open=box.classList.toggle("open");
   btn.setAttribute("aria-expanded",open);
   btn.querySelector(".chev").textContent=open?"收起 ▴":"路線圖 ▾";
-  if(!open||loaded)return;
+  if(!open)return;
+  panel.innerHTML=`<p class="muted">載入站序＋即時到站中…</p>`;
   try{
-   const qs="?route="+encodeURIComponent(route)+"&city="+city;const [r,re]=await Promise.all([fetch("/api/bus-stops"+qs),fetch("/api/bus-eta"+qs).catch(()=>null)]);const d=await r.json();let etaHtml="";try{const de=re?await re.json():null;if(de&&de.ok&&de.stops&&de.stops.length)etaHtml=`<div class="dir">即時到站（最近）</div>`+de.stops.map(x=>`<span class="tag">${esc(x.stop)} ${esc(x.direction)} 約${x.minutes}分</span>`).join("");}catch(e){}
+   const qs="?route="+encodeURIComponent(route)+"&city="+city;
+   const [r,re]=await Promise.all([fetch("/api/bus-stops"+qs),fetch("/api/bus-eta"+qs).catch(()=>null)]);
+   const d=await r.json();
+   let de=null; try{de=re?await re.json():null;}catch(e){}
+   const all=(de&&de.ok&&Array.isArray(de.stopsAll))?de.stopsAll:[];
+   const live=all.filter(x=>x.minutes!==null&&x.status===0);
+   const upd=de&&de.updatedAt?new Date(de.updatedAt).toLocaleTimeString("zh-TW",{hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false}):"";
+   let etaHtml=`<div class="dir">🚌 即時到站（TDX）${upd?`・更新 ${esc(upd)}`:""}</div>`;
+   if(live.length){
+     etaHtml+=live.slice().sort((a,b)=>a.minutes-b.minutes).slice(0,8).map(x=>`<span class="tag">${esc(x.stop)} ${esc(x.direction)} ${x.minutes<=1?"即將到站":"約"+x.minutes+"分"}</span>`).join("");
+   }else if(all.length){
+     const nb=all.find(x=>x.nextBusTime);
+     etaHtml+=`<p class="muted">目前 TDX 無即時預估到站${nb?`，下一班表定 ${esc(nb.nextBusTime)}`:"（可能尚未發車或末班已過）"}。下方每站會標狀態，稍後再點開會重新查。</p>`;
+   }else{
+     etaHtml+=`<p class="muted">目前 TDX 查不到這條路線的即時到站（可能尚未發車、末班已過或暫無資料）。下方為站序，稍後再點開會重新查。</p>`;
+   }
    if(!d.ok||!d.directions||!d.directions.length)throw new Error("empty");
+   // 逐站對應：先用 StopUID，再用方向+站名依序配（循環線同名站依出現順序）
+   const byUid=new Map(); all.forEach(x=>{if(x.uid)byUid.set(x.uid,x);});
+   const used=new Set();
+   const etaFor=(detail,dirCode)=>{
+     if(detail&&detail.uid&&byUid.has(detail.uid))return byUid.get(detail.uid);
+     const name=detail?detail.name:"";
+     const cand=all.find(x=>!used.has(x)&&x.stop===name&&(x.directionCode===dirCode||dirCode===undefined));
+     if(cand)used.add(cand);
+     return cand||null;
+   };
+   const etaTag=(x)=>{
+     if(!x)return "";
+     if(x.minutes!==null&&x.status===0)return `<span class="eta-tag${x.minutes<=3?" soon":""}">${x.minutes<=1?"即將到站":"約"+x.minutes+"分"}</span>`;
+     if(x.status===1)return `<span class="eta-tag wait">尚未發車${x.nextBusTime?"・"+esc(x.nextBusTime):""}</span>`;
+     if(x.status===3)return `<span class="eta-tag none">末班已過</span>`;
+     if(x.status===4)return `<span class="eta-tag none">今日未營運</span>`;
+     if(x.status===2)return `<span class="eta-tag none">交管不停靠</span>`;
+     if(x.nextBusTime)return `<span class="eta-tag wait">下一班 ${esc(x.nextBusTime)}</span>`;
+     return "";
+   };
    panel.innerHTML=etaHtml+d.directions.map(dir=>{
     const loop=dir.from===dir.to;
+    const detail=dir.stopsDetail||dir.stops.map(name=>({name}));
     return `<div class="dir">${loop?"循環線":esc(dir.direction)}：${esc(dir.from)}${loop?"（繞一圈回來）":" → "+esc(dir.to)}（共${dir.stops.length}站）</div>`+
-    `<ol class="stops">`+dir.stops.map((s,i)=>{
-      const term=i===0||i===dir.stops.length-1;
-      const tag=i===0?`<span class="term-tag">起點</span>`:i===dir.stops.length-1?`<span class="term-tag">${loop?"回到起點":"終點"}</span>`:"";
-      return `<li class="${term?"term":""}"><span class="seq">${i+1}</span>${esc(s)}${tag}</li>`;
+    `<ol class="stops">`+detail.map((st,i)=>{
+      const term=i===0||i===detail.length-1;
+      const tag=i===0?`<span class="term-tag">起點</span>`:i===detail.length-1?`<span class="term-tag">${loop?"回到起點":"終點"}</span>`:"";
+      return `<li class="${term?"term":""}"><span class="seq">${i+1}</span>${esc(st.name)}${tag}${etaTag(etaFor(st,dir.directionCode))}</li>`;
     }).join("")+`</ol>`;}).join("")+
-    `<p class="muted">站序來源：${esc(d.source)}，實際停靠以區公所公告為準。</p>`;
-   loaded=true;
+    `<p class="muted">站序與即時到站來源：TDX。收起再點開會重新查即時（約2分鐘快取）。實際以公車動態為準。</p>`;
   }catch(e){
-   panel.innerHTML=etaHtml+`<p class="muted">站序暫時抓不到（待確認），請查桃園市／大臺北公車動態。</p>`;
+   panel.innerHTML=`<p class="muted">站序／即時到站暫時抓不到（待確認），請稍後再點開，或查桃園市／大臺北公車動態。</p>`;
   }
  };
 });

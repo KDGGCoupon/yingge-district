@@ -291,20 +291,22 @@ async function handleBusStops(env, url) {
   const byDir = new Map();
   for (const r of Array.isArray(rows) ? rows : []) {
     const dir = typeof r.Direction === "number" ? r.Direction : 0;
-    const stops = (Array.isArray(r.Stops) ? r.Stops : [])
+    const detail = (Array.isArray(r.Stops) ? r.Stops : [])
       .slice()
       .sort((a, b) => (a.StopSequence || 0) - (b.StopSequence || 0))
-      .map((st) => zh(st.StopName))
-      .filter(Boolean);
-    if (!stops.length) continue;
+      .map((st) => ({ name: zh(st.StopName), uid: st.StopUID || "", id: st.StopID || "", sequence: st.StopSequence || 0 }))
+      .filter((st) => st.name);
+    if (!detail.length) continue;
     // 同方向多筆（子路線）取站數最多的一筆
-    if (!byDir.has(dir) || stops.length > byDir.get(dir).length) byDir.set(dir, stops);
+    if (!byDir.has(dir) || detail.length > byDir.get(dir).length) byDir.set(dir, detail);
   }
-  const directions = [...byDir.entries()].sort((a, b) => a[0] - b[0]).map(([dir, stops]) => ({
+  const directions = [...byDir.entries()].sort((a, b) => a[0] - b[0]).map(([dir, detail]) => ({
     direction: dir === 0 ? "去程" : dir === 1 ? "返程" : "循環",
-    from: stops[0],
-    to: stops[stops.length - 1],
-    stops,
+    directionCode: dir,
+    from: detail[0].name,
+    to: detail[detail.length - 1].name,
+    stops: detail.map((x) => x.name),
+    stopsDetail: detail,
   }));
   return { ok: true, source: city==="Taoyuan" ? "TDX 桃園市公車路線站序" : "TDX 新北市公車路線站序", updatedAt: new Date().toISOString(), route, directions };
 }
@@ -316,12 +318,22 @@ async function handleBusEta(env, url, ctx) {
   const {route, city} = rc;
   let rows = [], partial = false;
   try { const r = await busEtaRows(env, ctx, city, route); rows = r.rows; partial = r.stale; } catch(e) { rows = []; partial = true; }
-  const stops = (Array.isArray(rows) ? rows : [])
-    .filter((r) => typeof r.EstimateTime === "number" && r.StopStatus === 0)
-    .sort((a, b) => a.EstimateTime - b.EstimateTime)
-    .slice(0, 10)
-    .map((r) => ({ stop: zh(r.StopName), direction: r.Direction === 0 ? "去程" : r.Direction === 1 ? "返程" : "", minutes: Math.round(r.EstimateTime / 60) }));
-  return { ok: true, partial, source: city==="Taoyuan" ? "TDX 桃園市公車預估到站" : "TDX 新北市公車預估到站", updatedAt: new Date().toISOString(), route, stops };
+  const all = (Array.isArray(rows) ? rows : []).map((r) => ({
+    stop: zh(r.StopName),
+    uid: r.StopUID || "",
+    id: r.StopID || "",
+    direction: r.Direction === 0 ? "去程" : r.Direction === 1 ? "返程" : "循環",
+    directionCode: typeof r.Direction === "number" ? r.Direction : 0,
+    sequence: r.StopSequence || 0,
+    minutes: typeof r.EstimateTime === "number" ? Math.max(0, Math.round(r.EstimateTime / 60)) : null,
+    status: typeof r.StopStatus === "number" ? r.StopStatus : null,
+    nextBusTime: normTime(r.NextBusTime),
+    plate: r.PlateNumb || "",
+  })).filter((x) => x.stop);
+  // 有即時預估的排前面給摘要用；完整清單 stopsAll 給站序逐站對應（含尚未發車/末班已過）
+  const stops = all.filter((x) => x.minutes !== null && x.status === 0)
+    .sort((a, b) => a.minutes - b.minutes).slice(0, 10);
+  return { ok: true, partial, source: city==="Taoyuan" ? "TDX 桃園市公車預估到站" : "TDX 新北市公車預估到站", updatedAt: new Date().toISOString(), route, stops, stopsAll: all, total: all.length, liveCount: stops.length };
 }
 
 // 鶯歌垃圾車即時位置（只回鶯歌區出勤車輛；深夜可能 0 輛屬正常）
