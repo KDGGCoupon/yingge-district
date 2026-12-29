@@ -1,18 +1,18 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>鶯歌鳳鳴交通生活圈 Yingge Fengming｜火車・公車・捷運・垃圾車</title>
-<meta name="description" content="鶯歌鳳鳴在地生活查詢：台鐵鶯歌/鳳鳴站即時與時刻表、公車與免費新巴士、三鶯線捷運、垃圾車清運點與時間。給鶯歌鳳鳴鄉親的快速查詢站。">
+<title>鶯歌鳳鳴交通生活圈 Yingge Fengming｜火車・公車・捷運・垃圾車・主要道路影像</title>
+<meta name="description" content="鶯歌鳳鳴在地生活查詢：台鐵鶯歌/鳳鳴站即時與時刻表、公車與免費新巴士、三鶯線捷運、垃圾車清運點與時間、主要道路即時影像。給鶯歌鳳鳴鄉親的快速查詢站。">
 <meta property="og:type" content="website">
 <meta property="og:title" content="鶯歌鳳鳴交通生活圈">
-<meta property="og:description" content="火車・公車・捷運・垃圾車，給鶯歌鳳鳴鄉親的生活查詢">
+<meta property="og:description" content="火車・公車・捷運・垃圾車・主要道路影像，給鶯歌鳳鳴鄉親的生活查詢">
 <meta property="og:image" content="https://yingge.kdggcoupon.com/assets/header-fengming.jpg">
 <meta property="og:image:width" content="1600">
 <meta property="og:image:height" content="675">
 <meta property="og:url" content="https://yingge.kdggcoupon.com/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="鶯歌鳳鳴交通生活圈">
-<meta name="twitter:description" content="火車・公車・捷運・垃圾車，給鶯歌鳳鳴鄉親的生活查詢">
+<meta name="twitter:description" content="火車・公車・捷運・垃圾車・主要道路影像，給鶯歌鳳鳴鄉親的生活查詢">
 <meta name="twitter:image" content="https://yingge.kdggcoupon.com/assets/header-fengming.jpg">
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:#f6f8f6;color:#222}
@@ -27,6 +27,7 @@ main{max-width:720px;margin:0 auto;padding:12px}
 nav.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}
 nav.tabs button{flex:1;min-width:0;white-space:nowrap;text-align:center;background:#fff;border:1.5px solid #1a7f4b;color:#1a7f4b;border-radius:12px;padding:11px 4px;font-weight:700;font-size:15px;cursor:pointer}
 nav.tabs button[aria-expanded="true"]{background:#1a7f4b;color:#fff}
+nav.tabs button.tab-wide{flex:1 1 100%}
 .tabs-note{text-align:center;color:#667;font-size:14px;margin:2px 0 4px}
 section.panel[hidden]{display:none}
 section{background:#fff;border-radius:14px;padding:16px;margin:12px 0;box-shadow:0 1px 4px rgba(0,0,0,.06)}
@@ -179,7 +180,7 @@ overlay.querySelector('#favShare').addEventListener('click',function(){
 </div></header>
 <main>
 <nav class="tabs" aria-label="交通查詢">
-<button type="button" data-target="train" aria-expanded="false" aria-controls="train">🚆 火車</button><button type="button" data-target="bus" aria-expanded="false" aria-controls="bus">🚌 公車</button><button type="button" data-target="mrt" aria-expanded="false" aria-controls="mrt">🚇 捷運</button><button type="button" data-target="garbage" aria-expanded="false" aria-controls="garbage">🚛 垃圾車</button>
+<button type="button" data-target="train" aria-expanded="false" aria-controls="train">🚆 火車</button><button type="button" data-target="bus" aria-expanded="false" aria-controls="bus">🚌 公車</button><button type="button" data-target="mrt" aria-expanded="false" aria-controls="mrt">🚇 捷運</button><button type="button" data-target="garbage" aria-expanded="false" aria-controls="garbage">🚛 垃圾車</button><button type="button" class="tab-wide" data-target="road" aria-expanded="false" aria-controls="road">📹 主要道路影像</button>
 </nav>
 <p class="tabs-note">👇 點上面按鈕才會展開使用，沒點開就不會顯示；再點一次可收起。</p>
 
@@ -241,9 +242,14 @@ overlay.querySelector('#favShare').addEventListener('click',function(){
 <a class="btn" href="https://crd-rubbish.epd.ntpc.gov.tw/dispPageBox/Ntpcepd/NtpSMP.aspx?ddsPageID=SIMPLE" target="_blank" rel="noopener">環保局官方垃圾清運查詢 ↗</a>
 <p class="muted">即時位置來源：新北市政府環境保護局開放資料。表定時間僅供參考，假日/颱風可能停收，以環保局公告為準。</p>
 </section>
+<section id="road" class="panel" hidden><h2>📹 主要道路影像</h2>
+<p class="muted">新北市主要道路即時影像（新北災訊E點通）。點下面按鈕開啟官方頁面，允許定位或搜尋鶯歌附近路口，就能看現在路況影像。官方頁面會另開視窗，看完回來本站就好。</p>
+<a class="btn" href="https://e.ntpc.gov.tw/layer-info/around" target="_blank" rel="noopener">開啟主要道路影像（新北災訊E點通）↗</a>
+<p class="muted">影像與路況以新北市政府官方即時資料為準；開車時請勿操作手機。</p>
+</section>
 </main>
 <footer>鶯歌鳳鳴交通生活圈 Yingge Fengming・在地鄉親生活查詢<br>
-資料來源：新北市環保局開放資料、鶯歌區公所、新北捷運、台鐵。班次與時間以各官方公告為準。<br>
+資料來源：新北市環保局開放資料、鶯歌區公所、新北捷運、台鐵、新北災訊E點通。班次與時間以各官方公告為準。<br>
 省錢查優惠：<a href="https://kdggcoupon.com">KDGG肯德雞雞</a>・<a href="https://psk.kdggcoupon.com">PSK必省客</a>・<a href="https://deals.kdggcoupon.com">Deals蒂爾絲</a></footer>
 <script>
 const DAY=["日","一","二","三","四","五","六"];
@@ -399,7 +405,7 @@ document.querySelectorAll(".route.tt").forEach(box=>{
  probe.src=pick;
 })();
 </script><script>
-// 火車／公車／捷運／垃圾車：預設收起，點按鈕才展開對應區塊（一次開一個，再點收起）
+// 火車／公車／捷運／垃圾車／主要道路影像：預設收起，點按鈕才展開對應區塊（一次開一個，再點收起）
 (function(){
  const btns=[...document.querySelectorAll("nav.tabs button[data-target]")];
  function setOpen(id,scroll){
