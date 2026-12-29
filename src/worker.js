@@ -349,13 +349,28 @@ async function handleGarbageTrucks() {
   };
 }
 
+// 主要道路影像串流位址：TDX 路況 CCTV 清單給每支攝影機的 VideoStreamURL（精確主機/路徑），
+// 前端先問這裡拿正確位址再直連播放；串流本身官方主機擋資料中心 IP，只能訪客瀏覽器直連。
+const CCTV_CODES=["C000238","C000224","C000384","C000222","C000221","C000551","C000552","C000017"];
+async function handleCctv(env){
+  const filter=CCTV_CODES.map(c=>`CCTVID eq '${c}'`).join(" or ");
+  const rows=await tdxGet(env,`/v2/Road/Traffic/CCTV/City/NewTaipei?$filter=${encodeURIComponent(filter)}&$format=JSON`);
+  const list=Array.isArray(rows)?rows:(rows&&Array.isArray(rows.CCTVs)?rows.CCTVs:[]);
+  const cams={};
+  for(const r of list){
+    const id=r.CCTVID||r.CctvID||"";
+    if(CCTV_CODES.includes(id)) cams[id]={url:r.VideoStreamURL||"",link:r.LinkURL||""};
+  }
+  return {ok:true,source:"TDX 新北市路況攝影機",updatedAt:new Date().toISOString(),count:Object.keys(cams).length,cams};
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (!url.pathname.startsWith("/api/")) {
       return env.ASSETS.fetch(request);
     }
-    if (!["/api/train", "/api/train-timetable", "/api/bus", "/api/bus-stops", "/api/bus-eta", "/api/garbage-trucks"].includes(url.pathname)) {
+    if (!["/api/train", "/api/train-timetable", "/api/bus", "/api/bus-stops", "/api/bus-eta", "/api/garbage-trucks", "/api/cctv"].includes(url.pathname)) {
       return json({ ok: false, error: "not_found" }, 404, { "cache-control": "no-store" });
     }
     // 垃圾車走新北開放資料，不需 TDX 金鑰；120秒邊緣快取全站共用
@@ -391,9 +406,10 @@ export default {
         : url.pathname === "/api/train-timetable" ? await handleTrainTimetable(env, ctx, url)
         : url.pathname === "/api/bus-stops" ? await handleBusStops(env, url)
         : url.pathname === "/api/bus-eta" ? await handleBusEta(env, url, ctx)
+        : url.pathname === "/api/cctv" ? await handleCctv(env)
         : await handleBus(env, url, ctx);
       // 站序/時刻表快取6小時；partial（部分抓取失敗）只快取30秒，讓下次查詢能補齊，不把空白留住
-      const ttl = data.partial ? 30 : (url.pathname === "/api/bus-stops" || url.pathname === "/api/train-timetable") ? 21600 : CACHE_TTL;
+      const ttl = data.partial ? 30 : (url.pathname === "/api/bus-stops" || url.pathname === "/api/train-timetable" || url.pathname === "/api/cctv") ? 21600 : CACHE_TTL;
       const res = json(data, data.ok === false ? 400 : 200, { "cache-control": data.ok === false ? "no-store" : `public, max-age=${ttl}` });
       ctx.waitUntil(cache.put(cacheKey, res.clone()));
       return res;
