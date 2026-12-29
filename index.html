@@ -24,10 +24,10 @@ header h1{margin:0;font-size:26px;line-height:1.25}header p{margin:2px 0 0;opaci
 .sister{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:10px;padding:0 10px}
 .sister a{color:#fff;background:rgba(255,255,255,.18);padding:5px 12px;border-radius:999px;text-decoration:none;font-size:14px;font-weight:700}
 main{max-width:720px;margin:0 auto;padding:12px}
-nav.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}
-nav.tabs button{flex:1;min-width:0;white-space:nowrap;text-align:center;background:#fff;border:1.5px solid #1a7f4b;color:#1a7f4b;border-radius:12px;padding:11px 4px;font-weight:700;font-size:15px;cursor:pointer}
+nav.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:6px 0 12px}
+nav.tabs button{min-width:0;white-space:nowrap;text-align:center;background:#fff;border:1.5px solid #1a7f4b;color:#1a7f4b;border-radius:12px;padding:11px 4px;font-weight:700;font-size:15px;cursor:pointer}
 nav.tabs button[aria-expanded="true"]{background:#1a7f4b;color:#fff}
-nav.tabs button.tab-wide{flex:1 1 100%}
+nav.tabs button.tab-wide{grid-column:span 4}
 .tabs-note{text-align:center;color:#667;font-size:14px;margin:2px 0 4px}
 section.panel[hidden]{display:none}
 section{background:#fff;border-radius:14px;padding:16px;margin:12px 0;box-shadow:0 1px 4px rgba(0,0,0,.06)}
@@ -111,7 +111,7 @@ tr.next td{background:#fff8e1;font-weight:800}
 .cam .row a{flex:1;min-width:140px;text-align:center;border:1px solid #ccc;border-radius:10px;padding:11px 14px;color:#1a7f4b;font-weight:700;text-decoration:none}
 .cam video{width:100%;aspect-ratio:16/9;background:#000;border-radius:10px;margin-top:8px;display:block}
 .cam .cam-msg{color:#667;font-size:13px;margin-top:6px}
-nav.tabs button.tab-half{flex:1 1 40%}
+nav.tabs button.tab-half{grid-column:span 2}
 .yb-row{display:flex;align-items:center;gap:10px;border:1px solid #e3e3e3;border-radius:12px;padding:10px 12px;margin:8px 0}
 .yb-row .info{flex:1;min-width:0}
 .yb-row .nm{font-weight:800;font-size:15px;overflow-wrap:anywhere}
