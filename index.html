@@ -111,6 +111,17 @@ tr.next td{background:#fff8e1;font-weight:800}
 .cam .row a{flex:1;min-width:140px;text-align:center;border:1px solid #ccc;border-radius:10px;padding:11px 14px;color:#1a7f4b;font-weight:700;text-decoration:none}
 .cam video{width:100%;aspect-ratio:16/9;background:#000;border-radius:10px;margin-top:8px;display:block}
 .cam .cam-msg{color:#667;font-size:13px;margin-top:6px}
+.myfav{margin:10px 0 2px}
+.myfav>button{width:100%;background:#fff8e1;border:1.5px solid #f0a500;color:#7a5b00;border-radius:12px;padding:11px 12px;font-weight:800;font-size:15px;cursor:pointer;display:flex;justify-content:space-between;align-items:center}
+.myfav-panel{background:#fff;border:1px solid #f3d27a;border-radius:12px;padding:10px;margin-top:8px}
+.myfav-chips{display:flex;flex-wrap:wrap;gap:8px}
+.myfav-chip{display:inline-flex;align-items:center;gap:2px;background:#e8f5ee;border:1px solid #1a7f4b;border-radius:999px;overflow:hidden}
+.myfav-chip button{border:0;background:transparent;cursor:pointer;font-size:14px;padding:8px 4px 8px 12px;font-weight:700;color:#146c2e}
+.myfav-chip .rm{padding:8px 10px 8px 2px;color:#999;font-weight:400}
+.star{font-size:21px;line-height:1;color:#f0a500;padding:4px 2px;flex-shrink:0;cursor:pointer}
+.star.on{color:#f0a500}
+.cam .star{float:right}
+h2 .star{float:right}
 @media(max-width:640px){.fav-wrap{flex-basis:100%}}@media(min-width:641px){.sister{align-items:center}.fav-wrap{margin:0!important}}
 </style><noscript><style>section.panel[hidden]{display:block}</style></noscript><!-- Google tag (gtag.js) - 共用 KDGG 評估 ID，以 hostname 區分站別 -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-X91MT5QYYF"></script>
@@ -190,6 +201,7 @@ overlay.querySelector('#favShare').addEventListener('click',function(){
 <button type="button" data-target="train" aria-expanded="false" aria-controls="train">🚆 火車</button><button type="button" data-target="bus" aria-expanded="false" aria-controls="bus">🚌 公車</button><button type="button" data-target="mrt" aria-expanded="false" aria-controls="mrt">🚇 捷運</button><button type="button" data-target="garbage" aria-expanded="false" aria-controls="garbage">🚛 垃圾車</button><button type="button" class="tab-wide" data-target="road" aria-expanded="false" aria-controls="road">📹 主要道路影像</button>
 </nav>
 <p class="tabs-note">👇 點上面按鈕才會展開使用，沒點開就不會顯示；再點一次可收起。</p>
+<div class="myfav" id="myFavWrap"><button type="button" id="myFavBtn" aria-expanded="false" aria-controls="myFavPanel"><span>⭐ 我的常用 <span id="myFavCount"></span></span><span id="myFavChev">點開 ▾</span></button><div class="myfav-panel" id="myFavPanel" hidden></div></div>
 
 <section id="train" class="panel" hidden><h2>🚆 火車（台鐵）</h2>
 <div class="card"><b>鶯歌站</b>（文化路68-1號）<br><span class="muted">區間車為主，首班約05:24南下／05:39北上，末班約23點多（2026/12/18時刻表，改點會變）</span></div>
@@ -291,7 +303,7 @@ function card(s,extra=""){
 }
 function toggleFav(name){let f=JSON.parse(localStorage.getItem("yinggeFav")||"[]");
  f=f.includes(name)?f.filter(x=>x!==name):[...f,name];
- localStorage.setItem("yinggeFav",JSON.stringify(f));renderDefault();}
+ localStorage.setItem("yinggeFav",JSON.stringify(f));renderDefault();if(window.renderMyFav)window.renderMyFav();}
 function renderDefault(){
  const favs=JSON.parse(localStorage.getItem("yinggeFav")||"[]");
  const favStops=STOPS.filter(s=>favs.includes(s[1]));
@@ -564,6 +576,134 @@ document.querySelectorAll(".route.tt").forEach(box=>{
    attempt(0);
   });
  });
+})();
+</script>
+<script>
+// 常用收藏置頂：火車方向／公車路線／捷運／道路影像／垃圾車收藏點，存在自己手機（localStorage），不耗額度。
+(function(){
+ const KEY="yinggeMyFavV1";
+ const load=()=>{try{return JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){return[]}};
+ const save=f=>localStorage.setItem(KEY,JSON.stringify(f));
+ const esc2=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ function garbageFavs(){try{return JSON.parse(localStorage.getItem("yinggeFav")||"[]")}catch(e){return[]}}
+ function allItems(){
+  const items=load().slice();
+  garbageFavs().forEach(name=>items.push({id:"garbage:"+name,label:"🚛 "+name,section:"garbage"}));
+  return items;
+ }
+ function syncStars(){
+  const ids=new Set(load().map(x=>x.id));
+  document.querySelectorAll(".star[data-fav-id]").forEach(st=>{
+   const on=ids.has(st.dataset.favId);
+   st.textContent=on?"★":"☆";st.classList.toggle("on",on);
+   st.setAttribute("aria-pressed",on?"true":"false");
+   st.title=on?"取消常用":"加入我的常用";
+  });
+ }
+ window.renderMyFav=function(){
+  const items=allItems();
+  document.getElementById("myFavCount").textContent=items.length?"（"+items.length+"）":"";
+  const panel=document.getElementById("myFavPanel");
+  if(!items.length){
+   panel.innerHTML='<p class="muted" style="margin:2px">還沒有常用。點火車方向、公車路線左邊的 ☆，或垃圾車清運點的「☆收藏」，就會釘在這裡，下次一開頁面點開就能直接跳過去。</p>';
+  }else{
+   panel.innerHTML='<div class="myfav-chips">'+items.map(x=>
+    '<span class="myfav-chip"><button type="button" data-go="'+esc2(x.id)+'">'+esc2(x.label)+'</button><button type="button" class="rm" data-rm="'+esc2(x.id)+'" aria-label="移除">✕</button></span>'
+   ).join("")+'</div><p class="muted" style="margin:8px 2px 0">點名稱直接跳到那一項並展開；✕ 移除。收藏存在這支手機的瀏覽器裡。</p>';
+   panel.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
+   panel.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>removeItem(b.dataset.rm));
+  }
+  syncStars();
+ };
+ function removeItem(id){
+  if(id.startsWith("garbage:")){
+   const name=id.slice(8);
+   localStorage.setItem("yinggeFav",JSON.stringify(garbageFavs().filter(x=>x!==name)));
+   if(typeof renderDefault==="function")renderDefault();
+  }else{
+   save(load().filter(x=>x.id!==id));
+  }
+  window.renderMyFav();
+ }
+ function toggle(item){
+  let f=load();
+  if(f.some(x=>x.id===item.id))f=f.filter(x=>x.id!==item.id);
+  else{
+   if(f.length>=20){alert("常用最多先放20個，移除一些再加喔");return;}
+   f.push(item);
+  }
+  save(f);window.renderMyFav();
+ }
+ function openSection(id){
+  const btn=document.querySelector('nav.tabs button[data-target="'+id+'"]');
+  if(btn&&btn.getAttribute("aria-expanded")!=="true")btn.click();
+ }
+ function go(id){
+  const item=allItems().find(x=>x.id===id);if(!item)return;
+  openSection(item.section);
+  setTimeout(()=>{
+   let target=null;
+   if(item.section==="train"){
+    const[,station,dir]=id.split(":");
+    target=document.querySelector('.route.tt[data-station="'+station+'"][data-dir="'+dir+'"]');
+   }else if(item.section==="bus"){
+    const parts=id.split(":");const city=parts[1],route=parts.slice(2).join(":");
+    target=[...document.querySelectorAll(".route:not(.tt)")].find(b=>b.dataset.route===route&&(b.dataset.city||"NewTaipei")===city);
+   }else if(item.section==="road"){
+    target=document.querySelector('.cam[data-code="'+id.split(":")[1]+'"]');
+   }else{
+    target=document.getElementById(item.section);
+   }
+   if(target){
+    if(target.classList.contains("route")&&!target.classList.contains("open")){
+     const b=target.querySelector("button");if(b)b.click();
+    }
+    target.scrollIntoView({behavior:"smooth",block:"start"});
+   }
+  },60);
+ }
+ function addStar(host,item){
+  const st=document.createElement("span");
+  st.className="star";st.dataset.favId=item.id;st.textContent="☆";
+  st.setAttribute("role","button");st.setAttribute("tabindex","0");
+  st.setAttribute("aria-label","加入我的常用："+item.label);
+  const act=e=>{e.preventDefault();e.stopPropagation();toggle(item);};
+  st.addEventListener("click",act);
+  st.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){act(e);}});
+  host.prepend(st);
+ }
+ // 火車四個方向
+ document.querySelectorAll(".route.tt").forEach(box=>{
+  const btn=box.querySelector("button");
+  const code=btn.querySelector(".code").textContent.trim();
+  const name=btn.querySelector(".rname").childNodes[0].textContent.trim();
+  addStar(btn,{id:"train:"+box.dataset.station+":"+box.dataset.dir,label:"🚆 "+code+name,section:"train"});
+ });
+ // 公車路線（同路線在不同分組重複出現，星星會同步）
+ document.querySelectorAll(".route:not(.tt)").forEach(box=>{
+  const btn=box.querySelector("button");
+  const code=btn.querySelector(".code").textContent.trim();
+  const name=btn.querySelector(".rname").childNodes[0].textContent.trim();
+  const city=box.dataset.city||"NewTaipei";
+  addStar(btn,{id:"bus:"+city+":"+box.dataset.route,label:"🚌 "+code+" "+name,section:"bus"});
+ });
+ // 捷運整區
+ const mrtH=document.querySelector("#mrt h2");
+ if(mrtH)addStar(mrtH,{id:"mrt:all",label:"🚇 三鶯線捷運",section:"mrt"});
+ // 道路影像每一支
+ document.querySelectorAll(".cam").forEach(card=>{
+  const title=card.querySelector("b").textContent.trim();
+  addStar(card,{id:"road:"+card.dataset.code,label:"📹 "+title,section:"road"});
+ });
+ const favBtn=document.getElementById("myFavBtn"),panel=document.getElementById("myFavPanel");
+ favBtn.onclick=()=>{
+  const open=panel.hidden;
+  panel.hidden=!open;
+  favBtn.setAttribute("aria-expanded",open?"true":"false");
+  document.getElementById("myFavChev").textContent=open?"收起 ▴":"點開 ▾";
+  if(open)window.renderMyFav();
+ };
+ window.renderMyFav();
 })();
 </script>
 </body></html>
