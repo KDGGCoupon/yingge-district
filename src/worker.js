@@ -420,8 +420,8 @@ export default {
         : url.pathname === "/api/bus-eta" ? await handleBusEta(env, url, ctx)
         : url.pathname === "/api/cctv" ? await handleCctv(env)
         : await handleBus(env, url, ctx);
-      // 站序/時刻表快取6小時；partial（部分抓取失敗）只快取30秒，讓下次查詢能補齊，不把空白留住
-      const ttl = data.partial ? 30 : (url.pathname === "/api/bus-stops" || url.pathname === "/api/train-timetable" || url.pathname === "/api/cctv") ? 21600 : CACHE_TTL;
+      // 站序快取24小時（路線少變，省TDX額度）、時刻表快取6小時；partial（部分抓取失敗）只快取30秒，讓下次查詢能補齊，不把空白留住
+      const ttl = data.partial ? 30 : url.pathname === "/api/bus-stops" ? 86400 : (url.pathname === "/api/train-timetable" || url.pathname === "/api/cctv") ? 21600 : CACHE_TTL;
       const res = json(data, data.ok === false ? 400 : 200, { "cache-control": data.ok === false ? "no-store" : `public, max-age=${ttl}` });
       ctx.waitUntil(cache.put(cacheKey, res.clone()));
       return res;
