@@ -13,6 +13,9 @@ const BUS_ROUTES = ["F651", "F652", "F653", "F655", "F656", "F657"];
 // 垃圾車即時位置：新北市資料開放平臺公開接口（政府資料開放授權條款第1版，每2分鐘更新）
 // 該接口 CORS 只允許自家網域，瀏覽器直連會被擋，所以經 Worker 代理＋120秒快取全站共用。
 const GARBAGE_API = "https://data.ntpc.gov.tw/api/datasets/28AB4122-60E1-4065-98E5-ABCCB69AACA6/json";
+// YouBike：新北市資料開放平臺「公共自行車租賃系統(YouBike2.0)」（政府資料開放授權條款第1版，每5分鐘更新）
+// 只抓鶯歌區站點，Worker 代理＋180秒快取全站共用，不耗 TDX 額度。
+const YOUBIKE_API = "https://data.ntpc.gov.tw/api/datasets/010e5b15-3823-4b20-b401-b1cf000550c5/json";
 // 一般公車（點開才查站序/即時，快取保護額度）
 const GENERAL_ROUTES = {
   NewTaipei: ["702","731","851","917","939副","981","捷運鶯桃福德站-銘傳大學(桃園校區)"],
@@ -376,28 +379,60 @@ async function handleCctv(env){
   return {ok:true,source:"TDX 新北市路況攝影機",updatedAt:new Date().toISOString(),count:Object.keys(cams).length,cams};
 }
 
+// 鶯歌區 YouBike 即時可借/可還（前端再依鳳鳴車站/鶯桃福德捷運/鳳鳴鳳福鳳祥生活圈分組優先顯示）
+async function handleYouBike() {
+  const qs = new URLSearchParams({ "$filter": "sarea eq 鶯歌區", "size": "200" });
+  const res = await fetch(`${YOUBIKE_API}?${qs}`, {
+    headers: { accept: "application/json", "user-agent": "Mozilla/5.0 (yingge-district)" },
+  });
+  if (!res.ok) throw new Error(`NTPC youbike ${res.status}`);
+  const rows = await res.json();
+  const stations = (Array.isArray(rows) ? rows : []).map((r) => ({
+    sno: r.sno || "",
+    name: String(r.sna || "").replace(/^YouBike2\.0E?_/, ""),
+    address: r.ar || "",
+    borrow: parseInt(r.sbi_quantity, 10) || 0,
+    return: parseInt(r.bemp, 10) || 0,
+    electric: parseInt(r.eyb_quantity, 10) || 0,
+    total: parseInt(r.tot_quantity, 10) || 0,
+    active: String(r.act) === "1",
+    lat: parseFloat(r.lat) || null,
+    lng: parseFloat(r.lng) || null,
+    mday: r.mday || "",
+  })).filter((x) => x.name && x.lat && x.lng);
+  if (!stations.length) throw new Error("NTPC youbike empty");
+  return {
+    ok: true,
+    source: "新北市政府交通局開放資料（YouBike2.0，每5分鐘更新）",
+    updatedAt: new Date().toISOString(),
+    count: stations.length,
+    stations,
+  };
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (!url.pathname.startsWith("/api/")) {
       return env.ASSETS.fetch(request);
     }
-    if (!["/api/train", "/api/train-timetable", "/api/bus", "/api/bus-stops", "/api/bus-eta", "/api/garbage-trucks", "/api/cctv"].includes(url.pathname)) {
+    if (!["/api/train", "/api/train-timetable", "/api/bus", "/api/bus-stops", "/api/bus-eta", "/api/garbage-trucks", "/api/cctv", "/api/youbike"].includes(url.pathname)) {
       return json({ ok: false, error: "not_found" }, 404, { "cache-control": "no-store" });
     }
-    // 垃圾車走新北開放資料，不需 TDX 金鑰；120秒邊緣快取全站共用
-    if (url.pathname === "/api/garbage-trucks") {
+    // 垃圾車/YouBike 走新北開放資料，不需 TDX 金鑰；邊緣快取全站共用
+    if (url.pathname === "/api/garbage-trucks" || url.pathname === "/api/youbike") {
+      const isYb = url.pathname === "/api/youbike";
       const cache = caches.default;
       const cacheKey = new Request(url.toString(), { method: "GET" });
       const cached = await cache.match(cacheKey);
       if (cached) return cached;
       try {
-        const data = await handleGarbageTrucks();
-        const res = json(data, 200, { "cache-control": `public, max-age=${CACHE_TTL}` });
+        const data = isYb ? await handleYouBike() : await handleGarbageTrucks();
+        const res = json(data, 200, { "cache-control": `public, max-age=${isYb ? 180 : CACHE_TTL}` });
         ctx.waitUntil(cache.put(cacheKey, res.clone()));
         return res;
       } catch (e) {
-        return json({ ok: false, error: "garbage_error", message: "垃圾車即時資料暫時抓不到，請稍後再試或用官方查詢" }, 502,
+        return json({ ok: false, error: isYb ? "youbike_error" : "garbage_error", message: isYb ? "YouBike 即時資料暫時抓不到，請稍後再試" : "垃圾車即時資料暫時抓不到，請稍後再試或用官方查詢" }, 502,
           { "cache-control": "no-store" });
       }
     }

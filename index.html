@@ -1,18 +1,18 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>鶯歌鳳鳴交通生活圈 Yingge Fengming｜火車・公車・捷運・垃圾車・主要道路影像</title>
-<meta name="description" content="鶯歌鳳鳴在地生活查詢：台鐵鶯歌/鳳鳴站即時與時刻表、公車與免費新巴士、三鶯線捷運、垃圾車清運點與時間、主要道路即時影像。給鶯歌鳳鳴鄉親的快速查詢站。">
+<title>鶯歌鳳鳴交通生活圈 Yingge Fengming｜火車・公車・捷運・垃圾車・YouBike・主要道路影像</title>
+<meta name="description" content="鶯歌鳳鳴在地生活查詢：台鐵鶯歌/鳳鳴站即時與時刻表、公車與免費新巴士、三鶯線捷運、垃圾車清運點與時間、YouBike可借可還、主要道路即時影像。給鶯歌鳳鳴鄉親的快速查詢站。">
 <meta property="og:type" content="website">
 <meta property="og:title" content="鶯歌鳳鳴交通生活圈">
-<meta property="og:description" content="火車・公車・捷運・垃圾車・主要道路影像，給鶯歌鳳鳴鄉親的生活查詢">
+<meta property="og:description" content="火車・公車・捷運・垃圾車・YouBike・主要道路影像，給鶯歌鳳鳴鄉親的生活查詢">
 <meta property="og:image" content="https://yingge.kdggcoupon.com/assets/header-fengming.jpg">
 <meta property="og:image:width" content="1600">
 <meta property="og:image:height" content="675">
 <meta property="og:url" content="https://yingge.kdggcoupon.com/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="鶯歌鳳鳴交通生活圈">
-<meta name="twitter:description" content="火車・公車・捷運・垃圾車・主要道路影像，給鶯歌鳳鳴鄉親的生活查詢">
+<meta name="twitter:description" content="火車・公車・捷運・垃圾車・YouBike・主要道路影像，給鶯歌鳳鳴鄉親的生活查詢">
 <meta name="twitter:image" content="https://yingge.kdggcoupon.com/assets/header-fengming.jpg">
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:#f6f8f6;color:#222}
@@ -111,6 +111,17 @@ tr.next td{background:#fff8e1;font-weight:800}
 .cam .row a{flex:1;min-width:140px;text-align:center;border:1px solid #ccc;border-radius:10px;padding:11px 14px;color:#1a7f4b;font-weight:700;text-decoration:none}
 .cam video{width:100%;aspect-ratio:16/9;background:#000;border-radius:10px;margin-top:8px;display:block}
 .cam .cam-msg{color:#667;font-size:13px;margin-top:6px}
+nav.tabs button.tab-half{flex:1 1 40%}
+.yb-row{display:flex;align-items:center;gap:10px;border:1px solid #e3e3e3;border-radius:12px;padding:10px 12px;margin:8px 0}
+.yb-row .info{flex:1;min-width:0}
+.yb-row .nm{font-weight:800;font-size:15px;overflow-wrap:anywhere}
+.yb-row .addr{color:#667;font-size:12px;overflow-wrap:anywhere}
+.yb-num{text-align:center;min-width:52px}
+.yb-num b{display:block;font-size:22px;line-height:1.1;color:#1a7f4b}
+.yb-num span{font-size:12px;color:#667}
+.yb-num.zero b{color:#c8102e}
+.yb-num.low b{color:#e67e00}
+.yb-row.hl{border-color:#f0a500;background:#fff8e1}
 .myfav{margin:10px 0 2px}
 .myfav>button{width:100%;background:#fff8e1;border:1.5px solid #f0a500;color:#7a5b00;border-radius:12px;padding:11px 12px;font-weight:800;font-size:15px;cursor:pointer;display:flex;justify-content:space-between;align-items:center}
 .myfav-panel{background:#fff;border:1px solid #f3d27a;border-radius:12px;padding:10px;margin-top:8px}
@@ -198,7 +209,7 @@ overlay.querySelector('#favShare').addEventListener('click',function(){
 </div></header>
 <main>
 <nav class="tabs" aria-label="交通查詢">
-<button type="button" data-target="train" aria-expanded="false" aria-controls="train">🚆 火車</button><button type="button" data-target="bus" aria-expanded="false" aria-controls="bus">🚌 公車</button><button type="button" data-target="mrt" aria-expanded="false" aria-controls="mrt">🚇 捷運</button><button type="button" data-target="garbage" aria-expanded="false" aria-controls="garbage">🚛 垃圾車</button><button type="button" class="tab-wide" data-target="road" aria-expanded="false" aria-controls="road">📹 主要道路影像</button>
+<button type="button" data-target="train" aria-expanded="false" aria-controls="train">🚆 火車</button><button type="button" data-target="bus" aria-expanded="false" aria-controls="bus">🚌 公車</button><button type="button" data-target="mrt" aria-expanded="false" aria-controls="mrt">🚇 捷運</button><button type="button" data-target="garbage" aria-expanded="false" aria-controls="garbage">🚛 垃圾車</button><button type="button" class="tab-half" data-target="youbike" aria-expanded="false" aria-controls="youbike">🚲 YouBike</button><button type="button" class="tab-half" data-target="road" aria-expanded="false" aria-controls="road">📹 主要道路影像</button>
 </nav>
 <p class="tabs-note">👇 點上面按鈕才會展開使用，沒點開就不會顯示；再點一次可收起。</p>
 <div class="myfav" id="myFavWrap"><button type="button" id="myFavBtn" aria-expanded="false" aria-controls="myFavPanel"><span>⭐ 我的常用 <span id="myFavCount"></span></span><span id="myFavChev">點開 ▾</span></button><div class="myfav-panel" id="myFavPanel" hidden></div></div>
@@ -261,6 +272,14 @@ overlay.querySelector('#favShare').addEventListener('click',function(){
 <a class="btn" href="https://crd-rubbish.epd.ntpc.gov.tw/dispPageBox/Ntpcepd/NtpSMP.aspx?ddsPageID=SIMPLE" target="_blank" rel="noopener">環保局官方垃圾清運查詢 ↗</a>
 <p class="muted">即時位置來源：新北市政府環境保護局開放資料。表定時間僅供參考，假日/颱風可能停收，以環保局公告為準。</p>
 </section>
+<section id="youbike" class="panel" hidden><h2>🚲 YouBike 可借／可還</h2>
+<p class="muted">優先顯示鳳鳴車站、鶯桃福德捷運站周圍，及鳳鳴里・鳳福里・鳳祥里生活圈站點；其他鶯歌站用搜尋或定位找。點 ☆ 可加入我的常用。</p>
+<button class="primary" id="ybBtn">🔄 查 YouBike 即時借還</button>
+<input id="ybKw" type="search" placeholder="搜站名或路名，例：鳳鳴、福德、老街…">
+<button class="primary" id="ybLocate" style="background:#fff;color:#1a7f4b">📍 定位找最近 YouBike 站</button>
+<div id="ybResults"><p class="muted">點上方按鈕查詢（新北市開放資料，每5分鐘更新，全站共用快取）。</p></div>
+<p class="muted">資料來源：新北市政府交通局開放資料（YouBike2.0）。數量隨時變動，到站前以現場與 YouBike 官方為準；電輔車數量含在可借數內另標示。</p>
+</section>
 <section id="road" class="panel" hidden><h2>📹 主要道路影像（鶯歌）</h2>
 <p class="muted">只挑鶯歌附近路口，共8支（新北災訊E點通／新北市政府交通局市區道路即時影像，2026-12-29查證）。點「看即時影像」直接在本站播放；播不出來就點「官方頁面」去新北災訊E點通看。</p>
 <div class="cam" data-code="C000238"><b>鶯桃路、鶯歌路</b><span class="where">鳳鳴往桃園方向</span><div class="row"><button type="button" class="cam-play">▶ 看即時影像</button><a href="https://e.ntpc.gov.tw/layer-info/cctv_ntp/C000238" target="_blank" rel="noopener">官方頁面 ↗</a></div><div class="cam-slot"></div></div>
@@ -276,7 +295,7 @@ overlay.querySelector('#favShare').addEventListener('click',function(){
 </section>
 </main>
 <footer>鶯歌鳳鳴交通生活圈 Yingge Fengming・在地鄉親生活查詢<br>
-資料來源：新北市環保局開放資料、鶯歌區公所、新北捷運、台鐵、新北災訊E點通。班次與時間以各官方公告為準。<br>
+資料來源：新北市環保局開放資料、鶯歌區公所、新北捷運、台鐵、新北市交通局（YouBike）、新北災訊E點通。班次與時間以各官方公告為準。<br>
 省錢查優惠：<a href="https://kdggcoupon.com">KDGG肯德雞雞</a>・<a href="https://psk.kdggcoupon.com">PSK必省客</a>・<a href="https://deals.kdggcoupon.com">Deals蒂爾絲</a></footer>
 <script>
 const DAY=["日","一","二","三","四","五","六"];
@@ -649,6 +668,9 @@ document.querySelectorAll(".route.tt").forEach(box=>{
    }else if(item.section==="bus"){
     const parts=id.split(":");const city=parts[1],route=parts.slice(2).join(":");
     target=[...document.querySelectorAll(".route:not(.tt)")].find(b=>b.dataset.route===route&&(b.dataset.city||"NewTaipei")===city);
+   }else if(item.section==="youbike"){
+    target=document.querySelector('[data-yb="'+id.split(":")[1]+'"]');
+    if(!target&&window.loadYouBike){window.loadYouBike(id.split(":")[1]);target=document.getElementById("youbike");}
    }else if(item.section==="road"){
     target=document.querySelector('.cam[data-code="'+id.split(":")[1]+'"]');
    }else{
@@ -704,6 +726,102 @@ document.querySelectorAll(".route.tt").forEach(box=>{
   if(open)window.renderMyFav();
  };
  window.renderMyFav();
+})();
+</script>
+<script>
+// YouBike：點開才查，鳳鳴車站/鶯桃福德捷運周圍與鳳鳴鳳福鳳祥生活圈優先
+(function(){
+ let STATIONS=null,loading=false;
+ const HUBS=[
+  {title:"🚉 鳳鳴車站周圍",lat:24.97227,lng:121.33674,n:6},
+  {title:"🚇 鶯桃福德捷運站周圍",lat:24.96704,lng:121.33044,n:6},
+ ];
+ const escY=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ const distY=(a,b,c,d)=>{const R=6371,x=(c-a)*Math.PI/180,y=(d-b)*Math.PI/180;const h=Math.sin(x/2)**2+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(y/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
+ const fmtMday=m=>{const x=String(m||"").match(/T(\d{2})(\d{2})/);return x?x[1]+":"+x[2]:""};
+ function numCls(v){return v===0?"zero":v<=2?"low":""}
+ function row(st,extra){
+  return '<div class="yb-row" data-yb="'+escY(st.sno)+'"><span class="star" role="button" tabindex="0" data-fav-id="youbike:'+escY(st.sno)+'" aria-label="加入我的常用：'+escY(st.name)+'">☆</span>'
+  +'<div class="info"><div class="nm">'+escY(st.name)+(st.active?"":' <span class="badge">暫停營運</span>')+'</div><div class="addr">'+escY(st.address)+(extra||"")+'</div></div>'
+  +'<div class="yb-num '+numCls(st.borrow)+'"><b>'+st.borrow+'</b><span>可借'+(st.electric?"・電輔"+st.electric:"")+'</span></div>'
+  +'<div class="yb-num '+numCls(st.return)+'"><b>'+st.return+'</b><span>可還</span></div></div>';
+ }
+ function bindStars(){
+  document.querySelectorAll('#ybResults .star[data-fav-id]').forEach(st=>{
+   if(st.dataset.bound)return;st.dataset.bound="1";
+   const act=e=>{e.preventDefault();e.stopPropagation();
+    const id=st.dataset.favId;
+    const name=st.closest(".yb-row").querySelector(".nm").textContent.trim();
+    let f=[];try{f=JSON.parse(localStorage.getItem("yinggeMyFavV1")||"[]")}catch(err){}
+    if(f.some(x=>x.id===id))f=f.filter(x=>x.id!==id);
+    else{if(f.length>=20){alert("常用最多先放20個，移除一些再加喔");return;}f.push({id,label:"🚲 "+name,section:"youbike"});}
+    localStorage.setItem("yinggeMyFavV1",JSON.stringify(f));
+    if(window.renderMyFav)window.renderMyFav();
+   };
+   st.addEventListener("click",act);
+   st.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" ")act(e);});
+  });
+  if(window.renderMyFav)window.renderMyFav();
+ }
+ function renderDefault(){
+  if(!STATIONS)return;
+  const used=new Set();let html="";
+  HUBS.forEach(h=>{
+   const near=STATIONS.map(st=>[distY(h.lat,h.lng,st.lat,st.lng),st]).sort((a,b)=>a[0]-b[0]).slice(0,h.n);
+   html+='<h3 class="grp">'+h.title+'</h3>'+near.map(([d,st])=>{used.add(st.sno);return row(st,"・約"+Math.round(d*1000)+"公尺")}).join("");
+  });
+  // 鳳鳴里/鳳福里/鳳祥里生活圈：鳳鳴重劃區一帶（緯度24.958以北、經度121.3385以西）其餘站點
+  const life=STATIONS.filter(st=>!used.has(st.sno)&&st.lat>=24.958&&st.lng<=121.3385)
+    .sort((a,b)=>a.name.localeCompare(b.name,"zh-Hant"));
+  if(life.length)html+='<h3 class="grp">🏘 鳳鳴里・鳳福里・鳳祥里生活圈</h3>'+life.map(st=>row(st)).join("");
+  const upd=STATIONS.length?fmtMday(STATIONS[0].mday):"";
+  html+='<p class="muted">鶯歌區共'+STATIONS.length+'站'+(upd?"・資料更新 "+upd:"")+'。其他站點請用上方搜尋或定位。</p>';
+  document.getElementById("ybResults").innerHTML=html;bindStars();
+ }
+ window.loadYouBike=async function(scrollSno){
+  if(STATIONS){renderDefault();if(scrollSno)scrollToStation(scrollSno);return;}
+  if(loading)return;loading=true;
+  const box=document.getElementById("ybResults");
+  box.innerHTML='<p class="muted">查詢中…（官方資料量較大，第一次約等10秒）</p>';
+  try{
+   const r=await fetch("/api/youbike?v=1");const d=await r.json();
+   if(!d.ok||!d.stations||!d.stations.length)throw new Error("empty");
+   STATIONS=d.stations;renderDefault();
+   if(scrollSno)scrollToStation(scrollSno);
+  }catch(e){
+   box.innerHTML='<p class="muted">YouBike 即時資料暫時抓不到，請稍後再點一次查詢。</p>';
+  }finally{loading=false;}
+ };
+ function scrollToStation(sno){
+  const el=document.querySelector('[data-yb="'+sno+'"]');
+  if(el){el.classList.add("hl");el.scrollIntoView({behavior:"smooth",block:"center"});}
+  else if(STATIONS){
+   const st=STATIONS.find(x=>x.sno===sno);
+   if(st){document.getElementById("ybResults").innerHTML='<h3 class="grp">⭐ 我的常用站點</h3>'+row(st);bindStars();scrollToStation(sno);}
+  }
+ }
+ document.getElementById("ybBtn").onclick=()=>{STATIONS=null;window.loadYouBike();};
+ const navBtn=document.querySelector('nav.tabs button[data-target="youbike"]');
+ if(navBtn)navBtn.addEventListener("click",()=>{if(navBtn.getAttribute("aria-expanded")==="true")window.loadYouBike();});
+ if(location.hash==="#youbike")window.loadYouBike();
+ document.getElementById("ybKw").addEventListener("input",e=>{
+  const q=e.target.value.trim();
+  if(!q){renderDefault();return;}
+  if(!STATIONS){window.loadYouBike();return;}
+  const hits=STATIONS.filter(st=>(st.name+st.address).includes(q)).slice(0,20);
+  document.getElementById("ybResults").innerHTML=hits.length?'<h3 class="grp">搜尋結果（'+hits.length+'站）</h3>'+hits.map(st=>row(st)).join(""):'<p class="muted">查不到，換站名或路名試試</p>';
+  bindStars();
+ });
+ document.getElementById("ybLocate").onclick=async()=>{
+  if(!STATIONS)await window.loadYouBike();
+  if(!STATIONS)return;
+  const box=document.getElementById("ybResults");box.innerHTML='<p class="muted">定位中…</p>';
+  navigator.geolocation.getCurrentPosition(p=>{
+   const near=STATIONS.map(st=>[distY(p.coords.latitude,p.coords.longitude,st.lat,st.lng),st]).sort((a,b)=>a[0]-b[0]).slice(0,5);
+   box.innerHTML='<h3 class="grp">📍 離你最近的5站</h3>'+near.map(([d,st])=>row(st,"・約"+(d<1?Math.round(d*1000)+"公尺":d.toFixed(1)+"公里"))).join("");
+   bindStars();
+  },()=>{box.innerHTML='<p class="muted">定位失敗，請允許定位或用搜尋站名。</p>';});
+ };
 })();
 </script>
 </body></html>
