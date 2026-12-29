@@ -449,10 +449,14 @@ document.querySelectorAll(".route.tt").forEach(box=>{
 </script>
 <script>
 // 主要道路影像：點了才載入該路口即時串流，一次只播一支。
-// 串流經本站 Worker 代理（/api/cctv/…）：官方主機分 atis3/atis4 兩台，
-// 直連寫死一台會播不出來，跨域也可能被 CORS/Referer 擋；代理同源播放最穩。
+// 官方串流分佈在 cctvatis3 / cctvatis4 兩台主機（例：文化路尖山路 C000221 在 atis3、
+// 國慶街重慶街 C000551 在 atis4），先前全部寫死 atis3，掛 atis4 的就播不出來。
+// 官方主機擋資料中心 IP，Worker 代理連不上（實測8支全逾時），只能由訪客瀏覽器直連；
+// 所以每支依序試兩台主機，第一台失敗自動換第二台，8支都校正得到。
+// 另優先 hls.js：Android/LINE 內建瀏覽器 canPlayType 可能回 maybe 但其實播不了 HLS，
+// 先走原生會直接失敗；iPhone Safari（hls.js 不支援）才用原生。
 (function(){
- let hlsLib=null,hlsLoading=null,current=null;
+ let hlsLoading=null,current=null;
  function loadHls(){
   if(window.Hls)return Promise.resolve(window.Hls);
   if(hlsLoading)return hlsLoading;
@@ -466,45 +470,59 @@ document.querySelectorAll(".route.tt").forEach(box=>{
  }
  function stopCurrent(){
   if(!current)return;
+  if(current.timer)clearTimeout(current.timer);
   try{if(current.hls)current.hls.destroy();}catch(e){}
   try{current.video.pause();current.video.removeAttribute("src");current.video.load();}catch(e){}
   current.slot.innerHTML="";current.btn.textContent="▶ 看即時影像";current=null;
  }
+ // 已查證主機排第一台，少等一次失敗；其餘先 atis3 再 atis4，失敗自動換
+ const HOST_ORDER={"C000221":["cctvatis3","cctvatis4"],"C000551":["cctvatis4","cctvatis3"]};
  document.querySelectorAll(".cam").forEach(card=>{
   const btn=card.querySelector(".cam-play"),slot=card.querySelector(".cam-slot"),code=card.dataset.code;
   btn.addEventListener("click",async()=>{
    if(current&&current.code===code){stopCurrent();return;}
    stopCurrent();
-   const src="/api/cctv/"+code+"/live.m3u8";
-   slot.innerHTML='<p class="cam-msg">載入即時影像中…</p>';
+   const hosts=HOST_ORDER[code]||["cctvatis3","cctvatis4"];
    const video=document.createElement("video");
    video.controls=true;video.autoplay=true;video.muted=true;video.playsInline=true;
-   const entry={code,btn,slot,video,hls:null};
+   const entry={code,btn,slot,video,hls:null,timer:null};
    current=entry;btn.textContent="⏹ 停止影像";
-   const fail=()=>{if(current===entry){slot.innerHTML='<p class="cam-msg">這支暫時播不出來（可能設備維護），請點右邊「官方頁面」看。</p>';btn.textContent="▶ 看即時影像";current=null;}};
-   try{
-    // 優先 hls.js（Android Chrome/LINE 內建瀏覽器 canPlayType 可能回 maybe 但其實播不了 HLS，
-    // 先前先走原生就直接失敗）；hls.js 不支援（iPhone Safari）才用原生播放。
-    let Hls=null;
-    try{Hls=await loadHls();}catch(e){}
+   slot.innerHTML='<p class="cam-msg">載入即時影像中…</p>';
+   const fail=()=>{if(current===entry){stopCurrent();slot.innerHTML='<p class="cam-msg">這支暫時播不出來（可能設備維護），請點右邊「官方頁面」看。</p>';}};
+   let Hls=null;
+   try{Hls=await loadHls();}catch(e){}
+   if(current!==entry)return;
+   const useHls=!!(Hls&&Hls.isSupported());
+   if(!useHls&&!video.canPlayType("application/vnd.apple.mpegurl")){fail();return;}
+   const attempt=(i)=>{
     if(current!==entry)return;
-    if(Hls&&Hls.isSupported()){
-     const hls=new Hls({liveSyncDurationCount:3});entry.hls=hls;
-     let retries=0;
+    if(i>=hosts.length){fail();return;}
+    const src="https://"+hosts[i]+".ntpc.gov.tw/hls/"+code+"/live.m3u8";
+    let settled=false,mediaRetries=0;
+    const next=()=>{if(settled||current!==entry)return;settled=true;clearTimeout(entry.timer);
+     try{if(entry.hls)entry.hls.destroy();}catch(e){} entry.hls=null;
+     try{video.pause();video.removeAttribute("src");video.load();}catch(e){}
+     slot.innerHTML='<p class="cam-msg">換一條線路載入中…</p>';attempt(i+1);};
+    // 9秒還沒開始播就換另一台主機（掛錯台通常直接404或一直轉）
+    entry.timer=setTimeout(next,9000);
+    video.onplaying=()=>{settled=true;clearTimeout(entry.timer);};
+    if(useHls){
+     const hls=new Hls({liveSyncDurationCount:3,manifestLoadingMaxRetry:1,levelLoadingMaxRetry:2,fragLoadingMaxRetry:2});
+     entry.hls=hls;
      hls.on(Hls.Events.ERROR,(e,d)=>{
       if(!d||!d.fatal||current!==entry)return;
-      if(d.type===Hls.ErrorTypes.NETWORK_ERROR&&retries<2){retries++;setTimeout(()=>{if(current===entry)hls.startLoad();},1000);}
-      else if(d.type===Hls.ErrorTypes.MEDIA_ERROR&&retries<2){retries++;hls.recoverMediaError();}
-      else fail();
+      if(d.type===Hls.ErrorTypes.MEDIA_ERROR&&!settled&&mediaRetries<1){mediaRetries++;try{hls.recoverMediaError();return;}catch(e){}}
+      next();
      });
      hls.loadSource(src);hls.attachMedia(video);
-     slot.innerHTML="";slot.appendChild(video);
-    }else if(video.canPlayType("application/vnd.apple.mpegurl")){
-     video.addEventListener("error",fail);
-     video.src=src;slot.innerHTML="";slot.appendChild(video);
-    }else{fail();return;}
+    }else{
+     video.onerror=next;
+     video.src=src;
+    }
+    slot.innerHTML="";slot.appendChild(video);
     video.play().catch(()=>{});
-   }catch(e){fail();}
+   };
+   attempt(0);
   });
  });
 })();
