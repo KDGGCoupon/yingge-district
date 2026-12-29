@@ -104,6 +104,13 @@ tr.next td{background:#fff8e1;font-weight:800}
 .tt-scroll{max-height:420px;overflow:auto}
 .grp{margin:18px 0 6px;font-size:17px;color:#1a7f4b}.grp-note{color:#667;font-size:13px;margin:2px 0 8px}
 .yg-tag{display:inline-block;background:#1a7f4b;color:#fff;border-radius:6px;padding:1px 7px;font-size:12px;margin-left:6px;vertical-align:1px}
+.cam{border:1px solid #e3e3e3;border-radius:12px;padding:12px;margin:8px 0}
+.cam b{font-size:16px}.cam .where{color:#667;font-size:13px;margin-left:6px}
+.cam .row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.cam .row button{flex:1;min-width:140px;background:#1a7f4b;color:#fff;border-color:#1a7f4b;font-weight:700;cursor:pointer}
+.cam .row a{flex:1;min-width:140px;text-align:center;border:1px solid #ccc;border-radius:10px;padding:11px 14px;color:#1a7f4b;font-weight:700;text-decoration:none}
+.cam video{width:100%;aspect-ratio:16/9;background:#000;border-radius:10px;margin-top:8px;display:block}
+.cam .cam-msg{color:#667;font-size:13px;margin-top:6px}
 @media(max-width:640px){.fav-wrap{flex-basis:100%}}@media(min-width:641px){.sister{align-items:center}.fav-wrap{margin:0!important}}
 </style><noscript><style>section.panel[hidden]{display:block}</style></noscript><!-- Google tag (gtag.js) - 共用 KDGG 評估 ID，以 hostname 區分站別 -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-X91MT5QYYF"></script>
@@ -242,10 +249,18 @@ overlay.querySelector('#favShare').addEventListener('click',function(){
 <a class="btn" href="https://crd-rubbish.epd.ntpc.gov.tw/dispPageBox/Ntpcepd/NtpSMP.aspx?ddsPageID=SIMPLE" target="_blank" rel="noopener">環保局官方垃圾清運查詢 ↗</a>
 <p class="muted">即時位置來源：新北市政府環境保護局開放資料。表定時間僅供參考，假日/颱風可能停收，以環保局公告為準。</p>
 </section>
-<section id="road" class="panel" hidden><h2>📹 主要道路影像</h2>
-<p class="muted">新北市主要道路即時影像（新北災訊E點通）。點下面按鈕開啟官方頁面，允許定位或搜尋鶯歌附近路口，就能看現在路況影像。官方頁面會另開視窗，看完回來本站就好。</p>
-<a class="btn" href="https://e.ntpc.gov.tw/layer-info/around" target="_blank" rel="noopener">開啟主要道路影像（新北災訊E點通）↗</a>
-<p class="muted">影像與路況以新北市政府官方即時資料為準；開車時請勿操作手機。</p>
+<section id="road" class="panel" hidden><h2>📹 主要道路影像（鶯歌）</h2>
+<p class="muted">只挑鶯歌附近路口，共8支（新北災訊E點通／新北市政府交通局市區道路即時影像，2026-12-29查證）。點「看即時影像」直接在本站播放；播不出來就點「官方頁面」去新北災訊E點通看。</p>
+<div class="cam" data-code="C000224"><b>鶯桃路、福德一路</b><span class="where">鳳鳴・鶯桃福德捷運站旁</span><div class="row"><button type="button" class="cam-play">▶ 看即時影像</button><a href="https://e.ntpc.gov.tw/layer-info/cctv_ntp/C000224" target="_blank" rel="noopener">官方頁面 ↗</a></div><div class="cam-slot"></div></div>
+<div class="cam" data-code="C000238"><b>鶯桃路、鶯歌路</b><span class="where">鳳鳴往桃園方向</span><div class="row"><button type="button" class="cam-play">▶ 看即時影像</button><a href="https://e.ntpc.gov.tw/layer-info/cctv_ntp/C000238" target="_blank" rel="noopener">官方頁面 ↗</a></div><div class="cam-slot"></div></div>
+<div class="cam" data-code="C000384"><b>西湖路、大湖路</b><span class="where">大湖地區</span><div class="row"><button type="button" class="cam-play">▶ 看即時影像</button><a href="https://e.ntpc.gov.tw/layer-info/cctv_ntp/C000384" target="_blank" rel="noopener">官方頁面 ↗</a></div><div class="cam-slot"></div></div>
+<div class="cam" data-code="C000222"><b>中山高架橋、西湖街</b><span class="where">往樹林方向</span><div class="row"><button type="button" class="cam-play">▶ 看即時影像</button><a href="https://e.ntpc.gov.tw/layer-info/cctv_ntp/C000222" target="_blank" rel="noopener">官方頁面 ↗</a></div><div class="cam-slot"></div></div>
+<div class="cam" data-code="C000221"><b>文化路、尖山路</b><span class="where">陶瓷博物館・老街一帶</span><div class="row"><button type="button" class="cam-play">▶ 看即時影像</button><a href="https://e.ntpc.gov.tw/layer-info/cctv_ntp/C000221" target="_blank" rel="noopener">官方頁面 ↗</a></div><div class="cam-slot"></div></div>
+<div class="cam" data-code="C000551"><b>國慶街、重慶街</b><span class="where">老街市區</span><div class="row"><button type="button" class="cam-play">▶ 看即時影像</button><a href="https://e.ntpc.gov.tw/layer-info/cctv_ntp/C000551" target="_blank" rel="noopener">官方頁面 ↗</a></div><div class="cam-slot"></div></div>
+<div class="cam" data-code="C000552"><b>中正一路、仁愛路</b><span class="where">市區往樹林</span><div class="row"><button type="button" class="cam-play">▶ 看即時影像</button><a href="https://e.ntpc.gov.tw/layer-info/cctv_ntp/C000552" target="_blank" rel="noopener">官方頁面 ↗</a></div><div class="cam-slot"></div></div>
+<div class="cam" data-code="C000017"><b>三鶯大橋、文化路交接處</b><span class="where">往三峽方向</span><div class="row"><button type="button" class="cam-play">▶ 看即時影像</button><a href="https://e.ntpc.gov.tw/layer-info/cctv_ntp/C000017" target="_blank" rel="noopener">官方頁面 ↗</a></div><div class="cam-slot"></div></div>
+<a class="btn" href="https://e.ntpc.gov.tw/layer-info/around" target="_blank" rel="noopener">看全部主要道路影像（新北災訊E點通）↗</a>
+<p class="muted">影像來源：新北市政府交通局，經新北災訊E點通市區道路即時影像；影像與路況以官方即時資料為準，設備維護時可能暫時無畫面。開車時請勿操作手機。</p>
 </section>
 </main>
 <footer>鶯歌鳳鳴交通生活圈 Yingge Fengming・在地鄉親生活查詢<br>
@@ -430,6 +445,58 @@ document.querySelectorAll(".route.tt").forEach(box=>{
  const fromHash=()=>{const id=location.hash.slice(1);if(btns.some(b=>b.dataset.target===id))setOpen(id,false);};
  fromHash();
  window.addEventListener("hashchange",fromHash);
+})();
+</script>
+<script>
+// 主要道路影像：點了才載入該路口即時串流（新北市政府交通局 HLS），一次只播一支
+(function(){
+ let hlsLib=null,hlsLoading=null,current=null;
+ function loadHls(){
+  if(window.Hls)return Promise.resolve(window.Hls);
+  if(hlsLoading)return hlsLoading;
+  hlsLoading=new Promise((resolve,reject)=>{
+   const s=document.createElement("script");
+   s.src="https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js";
+   s.onload=()=>resolve(window.Hls);s.onerror=reject;
+   document.head.appendChild(s);
+  });
+  return hlsLoading;
+ }
+ function stopCurrent(){
+  if(!current)return;
+  try{if(current.hls)current.hls.destroy();}catch(e){}
+  try{current.video.pause();current.video.removeAttribute("src");current.video.load();}catch(e){}
+  current.slot.innerHTML="";current.btn.textContent="▶ 看即時影像";current=null;
+ }
+ document.querySelectorAll(".cam").forEach(card=>{
+  const btn=card.querySelector(".cam-play"),slot=card.querySelector(".cam-slot"),code=card.dataset.code;
+  btn.addEventListener("click",async()=>{
+   if(current&&current.code===code){stopCurrent();return;}
+   stopCurrent();
+   const src="https://cctvatis3.ntpc.gov.tw/hls/"+code+"/live.m3u8";
+   slot.innerHTML='<p class="cam-msg">載入即時影像中…</p>';
+   const video=document.createElement("video");
+   video.controls=true;video.autoplay=true;video.muted=true;video.playsInline=true;
+   const entry={code,btn,slot,video,hls:null};
+   current=entry;btn.textContent="⏹ 停止影像";
+   const fail=()=>{if(current===entry){slot.innerHTML='<p class="cam-msg">這支暫時播不出來（可能設備維護），請點右邊「官方頁面」看。</p>';btn.textContent="▶ 看即時影像";current=null;}};
+   video.addEventListener("error",fail);
+   try{
+    if(video.canPlayType("application/vnd.apple.mpegurl")){
+     video.src=src;slot.innerHTML="";slot.appendChild(video);
+    }else{
+     const Hls=await loadHls();
+     if(current!==entry)return;
+     if(!Hls||!Hls.isSupported()){fail();return;}
+     const hls=new Hls();entry.hls=hls;
+     hls.on(Hls.Events.ERROR,(e,d)=>{if(d&&d.fatal)fail();});
+     hls.loadSource(src);hls.attachMedia(video);
+     slot.innerHTML="";slot.appendChild(video);
+    }
+    video.play().catch(()=>{});
+   }catch(e){fail();}
+  });
+ });
 })();
 </script>
 </body></html>
