@@ -359,7 +359,7 @@ document.querySelectorAll(".route:not(.tt)").forEach(box=>{
   if(!open)return;
   panel.innerHTML=`<p class="muted">載入站序＋即時到站中…</p>`;
   try{
-   const qs="?route="+encodeURIComponent(route)+"&city="+city;
+   const qs="?route="+encodeURIComponent(route)+"&city="+city+"&v=eta2";
    const [r,re]=await Promise.all([fetch("/api/bus-stops"+qs),fetch("/api/bus-eta"+qs).catch(()=>null)]);
    const d=await r.json();
    let de=null; try{de=re?await re.json():null;}catch(e){}
