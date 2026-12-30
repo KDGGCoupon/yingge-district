@@ -153,8 +153,11 @@ async function handleTrain(env, ctx) {
     // 時刻表補「再下一班」：北上往臺北、南下往中壢，今日先行（長快取6小時）
     // TDX 每分鐘次數有限，補班用 allSettled，限流的那支下次查詢自動補齊
     let sched = [], allCached = true;
+    // 即時看板已給足每方向2班就不查時刻表：一次 /api/train 原本打6支TDX（2看板+4時刻表），
+    // 超過免費額度每分鐘上限，最後一支必被限流、鳳鳴常少一班。只補看板不足的方向。
+    const liveCount = (dir) => liveByStation[st.id].filter(t => t.direction === dir).length;
     // 循序抓（不平行爆打 TDX 限流），單支失敗標 partial、不擋其他方向
-    for (const [dest, dir] of [["1000", "北上"], ["1100", "南下"]]) {
+    for (const [dest, dir] of [["1000", "北上"], ["1100", "南下"]].filter(([, dir]) => liveCount(dir) < 2)) {
       try {
         const r = await odTimetable(env, ctx, st.id, dest, now.date, dir, 0);
         sched.push(...r.trains); if (!r.cached) allCached = false;
@@ -261,8 +264,10 @@ async function handleBus(env, url, ctx) {
   }
   for (const route of routes) {
     // TDX v2 新北市市區公車預估到站（免費新巴士 F651–F657）
+    // 單次查詢成功時，某線沒資料＝當下無即時預估（如清晨未發車），不再逐線補查，
+    // 免得每2分鐘多打2支TDX撞限流、整支變慢甚至逾時。只有單次查詢失敗才逐線查。
     let rows = grouped ? grouped.get(route) : null;
-    if (!rows || !rows.length) {
+    if (!grouped) {
       try {
         const r = await busEtaRows(env, ctx, "NewTaipei", route);
         rows = r.rows; if (r.stale) partial = true;
