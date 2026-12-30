@@ -138,10 +138,32 @@ nav.tabs button.tab-half{grid-column:span 2}
 .cam .star{float:right}
 h2 .star{float:right}
 @media(max-width:640px){.fav-wrap{flex-basis:100%}}@media(min-width:641px){.sister{align-items:center}.fav-wrap{margin:0!important}}
+.notice{background:#fff3cd;border-bottom:1px solid #f0d27a;overflow:hidden}
+.notice a{display:block;color:#7a5b00;text-decoration:none;font-weight:700;font-size:14px;line-height:1.4;padding:8px 0;overflow:hidden}
+.notice-track{display:flex;width:max-content;animation:notice-scroll 24s linear infinite}
+.notice:hover .notice-track,.notice:active .notice-track{animation-play-state:paused}
+.notice-text{white-space:nowrap;padding-right:48px}
+@keyframes notice-scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media(prefers-reduced-motion:reduce){.notice-track{animation:none;width:auto}.notice-text{white-space:normal;padding:0 12px}.notice-text[aria-hidden="true"]{display:none}}
 </style><noscript><style>section.panel[hidden]{display:block}</style></noscript><!-- Google tag (gtag.js) - 共用 KDGG 評估 ID，以 hostname 區分站別 -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-X91MT5QYYF"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-X91MT5QYYF');</script>
 </head><body>
+<div class="notice" id="tpassNotice" hidden><a href="https://tpass.gov.tw/esgtms/svc/webui/news-content-detail?seq=107" target="_blank" rel="noopener"><span class="notice-track"><span class="notice-text"></span><span class="notice-text" aria-hidden="true"></span></span></a></div>
+<script>
+(function(){
+var now=new Date();
+var phase2=new Date('2027-01-01T00:00:00+08:00');
+var end=new Date('2027-07-01T00:00:00+08:00');
+if(now>=end)return;
+var text=now<phase2
+?'📢 TPASS 常客回饋加碼 3% 只到 12/31！完成綠色運輸服務平臺註冊＋TPASS 2.0 記名登錄，明年起只剩 2%，鄰居把握時間辦理 →'
+:'📢 TPASS 常客回饋加碼 2% 到 6/30！完成綠色運輸服務平臺註冊＋TPASS 2.0 記名登錄，把握時間辦理 →';
+var bar=document.getElementById('tpassNotice');
+bar.querySelectorAll('.notice-text').forEach(function(el){el.textContent=text;});
+bar.hidden=false;
+})();
+</script>
 <header>
 <div class="hero" id="hero" role="img" aria-label="鶯歌鳳鳴卡通表頭圖"><img id="heroFengming" class="hero-on" src="assets/header-fengming.jpg" alt="" aria-hidden="true"><img id="heroYingge" src="assets/header-yingge.jpg" alt="" aria-hidden="true"></div>
 <div class="title"><h1>🏺 鶯歌鳳鳴交通生活圈</h1><p>Yingge Fengming・給鶯歌鳳鳴鄰居的生活查詢</p></div>
