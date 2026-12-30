@@ -138,30 +138,36 @@ nav.tabs button.tab-half{grid-column:span 2}
 .cam .star{float:right}
 h2 .star{float:right}
 @media(max-width:640px){.fav-wrap{flex-basis:100%}}@media(min-width:641px){.sister{align-items:center}.fav-wrap{margin:0!important}}
-.notice{background:#fff3cd;border-bottom:1px solid #f0d27a;overflow:hidden}
-.notice a{display:block;color:#7a5b00;text-decoration:none;font-weight:700;font-size:14px;line-height:1.4;padding:8px 0;overflow:hidden}
-.notice-track{display:flex;width:max-content;animation:notice-scroll 24s linear infinite}
-.notice:hover .notice-track,.notice:active .notice-track{animation-play-state:paused}
-.notice-text{white-space:nowrap;padding-right:48px}
-@keyframes notice-scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
-@media(prefers-reduced-motion:reduce){.notice-track{animation:none;width:auto}.notice-text{white-space:normal;padding:0 12px}.notice-text[aria-hidden="true"]{display:none}}
+
+/* TPASS 通知跑馬燈 */
+.marquee{display:block;background:#ffdf6b;color:#5a3b00;text-decoration:none;overflow:hidden;position:relative;border-bottom:2px solid #e8b93e}
+.marquee[hidden]{display:none}
+.marquee-track{display:flex;width:max-content;will-change:transform;animation:marquee-scroll 20s linear infinite}
+.marquee:hover .marquee-track,.marquee:active .marquee-track,.marquee:focus-visible .marquee-track{animation-play-state:paused}
+.marquee:focus-visible{outline:3px solid #14603a;outline-offset:-3px}
+.marquee-text{white-space:nowrap;font-weight:800;font-size:15.5px;line-height:1;padding:13px 28px 13px 6px;letter-spacing:.01em}
+@keyframes marquee-scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media(prefers-reduced-motion:reduce){.marquee-track{animation:none;flex-wrap:wrap;width:auto}.marquee-text{white-space:normal;line-height:1.5;padding:10px 16px}.marquee-text[aria-hidden="true"]{display:none}}
 </style><noscript><style>section.panel[hidden]{display:block}</style></noscript><!-- Google tag (gtag.js) - 共用 KDGG 評估 ID，以 hostname 區分站別 -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-X91MT5QYYF"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-X91MT5QYYF');</script>
 </head><body>
-<div class="notice" id="tpassNotice" hidden><a href="https://tpass.gov.tw/esgtms/svc/webui/news-content-detail?seq=107" target="_blank" rel="noopener"><span class="notice-track"><span class="notice-text"></span><span class="notice-text" aria-hidden="true"></span></span></a></div>
+<!-- TPASS 通知跑馬燈：點開官方公告；2027/1/1 自動換 2% 版，2027/7/1 自動消失 -->
+<a class="marquee" id="tpassMarquee" href="https://tpass.gov.tw/esgtms/svc/webui/news-content-detail?seq=107" target="_blank" rel="noopener" aria-label="TPASS 常客回饋加碼通知，點開官方公告">
+<span class="marquee-track" id="marqueeTrack"><span class="marquee-text" data-marquee-text></span><span class="marquee-text" data-marquee-text aria-hidden="true"></span></span>
+</a>
 <script>
 (function(){
-var now=new Date();
-var phase2=new Date('2027-01-01T00:00:00+08:00');
-var end=new Date('2027-07-01T00:00:00+08:00');
-if(now>=end)return;
-var text=now<phase2
-?'📢 TPASS 常客回饋加碼 3% 只到 12/31！完成綠色運輸服務平臺註冊＋TPASS 2.0 記名登錄，明年起只剩 2%，鄰居把握時間辦理 →'
-:'📢 TPASS 常客回饋加碼 2% 到 6/30！完成綠色運輸服務平臺註冊＋TPASS 2.0 記名登錄，把握時間辦理 →';
-var bar=document.getElementById('tpassNotice');
-bar.querySelectorAll('.notice-text').forEach(function(el){el.textContent=text;});
-bar.hidden=false;
+var WAVE1="📢 TPASS 常客回饋加碼 3% 只到 12/31！完成綠色運輸服務平臺註冊＋TPASS 2.0 記名登錄，明年起只剩 2%，鄰居把握時間辦理 →";
+var WAVE2="📢 TPASS 常客回饋加碼 2% 到 6/30！完成綠色運輸服務平臺註冊＋TPASS 2.0 記名登錄，把握時間辦理 →";
+var marquee=document.getElementById("tpassMarquee");
+var texts=document.querySelectorAll("[data-marquee-text]");
+var today=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+var text=null;
+if(today<"2027-01-01")text=WAVE1;
+else if(today<"2027-07-01")text=WAVE2;
+if(text===null){marquee.hidden=true;return;}
+for(var i=0;i<texts.length;i++)texts[i].textContent=text;
 })();
 </script>
 <header>
