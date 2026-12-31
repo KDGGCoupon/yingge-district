@@ -130,11 +130,12 @@ async function handleTrain(env, ctx) {
   let partial = false;
   // 先抓兩站即時看板（2次）；單站看板失敗不整支 502，改靠時刻表補班
   const liveByStation = {};
+  const liveFailed = {};
   for (const st of TRAIN_STATIONS) {
     let rows = [];
     try {
       rows = await tdxGet(env, `/v2/Rail/TRA/LiveBoard/Station/${st.id}?$format=JSON`);
-    } catch (e) { partial = true; }
+    } catch (e) { partial = true; liveFailed[st.id] = true; }
     // 實測 Direction：0=北上（1048往七堵）、1=南下（1283往楊梅），與舊標籤相反，已修正
     liveByStation[st.id] = (Array.isArray(rows) ? rows : []).map((r) => ({
       trainNo: r.TrainNo || "",
@@ -153,6 +154,7 @@ async function handleTrain(env, ctx) {
     // 時刻表補「再下一班」：北上往臺北、南下往中壢，今日先行（長快取6小時）
     // TDX 每分鐘次數有限，補班用 allSettled，限流的那支下次查詢自動補齊
     let sched = [], allCached = true;
+    let stationFailed = !!liveFailed[st.id];
     // 即時看板已給足每方向2班就不查時刻表：一次 /api/train 原本打6支TDX（2看板+4時刻表），
     // 超過免費額度每分鐘上限，最後一支必被限流、鳳鳴常少一班。只補看板不足的方向。
     const liveCount = (dir) => liveByStation[st.id].filter(t => t.direction === dir).length;
@@ -161,7 +163,7 @@ async function handleTrain(env, ctx) {
       try {
         const r = await odTimetable(env, ctx, st.id, dest, now.date, dir, 0);
         sched.push(...r.trains); if (!r.cached) allCached = false;
-      } catch (e) { allCached = false; partial = true; }
+      } catch (e) { allCached = false; partial = true; stationFailed = true; }
     }
     const mergePick = (extra) => {
       const byKey = new Map();
@@ -182,12 +184,15 @@ async function handleTrain(env, ctx) {
       const extra = [];
       for (const [dest, dir] of [["1000", "北上"], ["1100", "南下"]]) {
         try { extra.push(...(await odTimetable(env, ctx, st.id, dest, now.tomorrow, dir, 1)).trains); }
-        catch (e) { partial = true; }
+        catch (e) { partial = true; stationFailed = true; }
       }
       if (extra.length) picked = mergePick(extra);
     }
-    if (!picked.length) partial = true; // 時刻表本應補到次班，空白代表抓取失敗
-    stations.push({ id: st.id, name: st.name, trains: picked.map(({_diff, ...t}) => t) });
+    // 明確區分狀態，避免趕車的人把抓取故障誤認成真的沒車：
+    // unavailable=資料暫時無法取得、no_service=已查到資料且目前沒有班次、partial=有班次但部分資料缺漏
+    const status = picked.length ? (stationFailed ? "partial" : "ok") : (stationFailed ? "unavailable" : "no_service");
+    if (status === "unavailable") partial = true;
+    stations.push({ id: st.id, name: st.name, status, partial: stationFailed, trains: picked.map(({_diff, ...t}) => t) });
   }
   return { ok: true, partial, source: "TDX 臺鐵即時看板＋每日時刻表", updatedAt: new Date().toISOString(), stations };
 }
@@ -215,7 +220,9 @@ async function handleTrainTimetable(env, ctx, url) {
   const trains = [...byKey.values()]
     .map(t => ({ trainNo:t.trainNo, trainType:t.trainType, ending:t.ending, departure:t.departure }))
     .sort((a,b) => (depMins(a.departure) ?? 9999) - (depMins(b.departure) ?? 9999));
-  return { ok:true, source:"TDX 臺鐵每日時刻表", date:now.date, station:st.name, direction, partial: okCount < dests.length, count:trains.length, trains };
+  // 查得到請求卻一班都沒有（北上時刻表曾空白）：視為資料暫時無法取得，不回空白時刻表
+  if (!trains.length) return { ok:false, status:"unavailable", error:"timetable_unavailable", message:"時刻表資料暫時無法取得，請稍後再試", date:now.date, station:st.name, direction, partial:true, count:0, trains:[] };
+  return { ok:true, status: okCount < dests.length ? "partial" : "ok", source:"TDX 臺鐵每日時刻表", date:now.date, station:st.name, direction, partial: okCount < dests.length, count:trains.length, trains };
 }
 
 // 逐路線到站快取：TDX 免費額度每分鐘次數有限，/api/bus 一次查六線很容易撞限流，

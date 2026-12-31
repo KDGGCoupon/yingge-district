@@ -20,6 +20,7 @@ header{background:#1a7f4b;color:#fff;text-align:center;padding:0 0 12px}
 .hero{position:relative;max-width:960px;margin:0 auto;aspect-ratio:1600/675;background:#bfe3f2;overflow:hidden}
 .hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;opacity:0;transition:opacity 1s ease}
 .hero img.hero-on{opacity:1}
+@media(min-width:721px){.hero{max-width:720px;aspect-ratio:16/5}.hero img{object-position:center 42%}}
 @media(prefers-reduced-motion:reduce){.hero img{transition:none}}
 .title{padding:10px 16px 0}
 header h1{margin:0;font-size:26px;line-height:1.25}header p{margin:2px 0 0;opacity:.95;font-size:14px}
@@ -85,6 +86,12 @@ table.mrt th:nth-child(3),table.mrt td:nth-child(3){width:52%}
 }
 footer{max-width:720px;margin:0 auto;padding:16px;color:#667;font-size:13px;line-height:1.7}
 .badge{display:inline-block;background:#fff8e1;color:#7a5b00;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700}
+.state-box{border-radius:12px;padding:12px 14px;margin:8px 0;font-size:15px;line-height:1.55}
+.state-box b{font-size:16px}
+.state-none{background:#eef3f0;border:1.5px solid #b9cdc2;color:#33513f}
+.state-unavailable{background:#fff3e0;border:2px solid #e67e00;color:#6b3a00}
+.state-partial{background:#fff8e1;border:1.5px solid #e6c65c;color:#6b5200;padding:9px 12px;font-size:14px}
+.state-box button{margin-top:8px;background:#fff;border:1.5px solid #e67e00;color:#9a5200;font-weight:700;cursor:pointer}
 .route{border:1px solid #e3e3e3;border-radius:12px;margin:8px 0;overflow:hidden}
 .route>button{width:100%;background:#fff;border:0;text-align:left;display:flex;gap:10px;align-items:center;padding:13px 12px;cursor:pointer}
 .route .code{font-weight:800;color:#1a7f4b;font-size:17px;white-space:nowrap;flex-shrink:0}
@@ -394,15 +401,21 @@ async function loadLive(path,elId,render){
  const el=document.getElementById(elId);el.innerHTML=`<p class="muted">查詢中…</p>`;
  try{
   const r=await fetch(path);const d=await r.json();
-  if(!d.ok){el.innerHTML=`<p class="muted"><span class="badge">待設定</span> ${esc(d.message||"即時資料尚未開通")}，先用下方班表／官網查詢。</p>`;return;}
+  if(!d.ok){el.innerHTML=`<div class="state-box state-unavailable" role="alert"><b>⚠️ 資料暫時無法取得</b><br>${esc(d.message||"即時資料暫時無法取得")}，這不代表目前沒有班次。請稍後再查，或先用下方班表／官網查詢。</div>`;return;}
   el.innerHTML=render(d)+`<p class="muted">${esc(d.source)}・更新 ${new Date(d.updatedAt).toLocaleTimeString("zh-TW",{hour:"2-digit",minute:"2-digit"})}</p>`;
- }catch(e){el.innerHTML=`<p class="muted">即時查詢失敗，先用班表／官網查詢。</p>`;}
+ }catch(e){el.innerHTML=`<div class="state-box state-unavailable" role="alert"><b>⚠️ 資料暫時無法取得</b><br>這不代表目前沒有班次。請稍後再查，或先用下方班表／官網查詢。</div>`;}
 }
 document.getElementById("trainBtn").onclick=()=>loadLive("/api/train","trainLive",d=>
- d.stations.map(st=>`<h3>${esc(st.name)} 即時看板</h3>`+(st.trains.length?
+ d.stations.map(st=>{
+  const head=`<h3>${esc(st.name)} 即時看板</h3>`;
+  if(st.status==="unavailable"||(!st.trains.length&&st.partial))
+   return head+`<div class="state-box state-unavailable" role="alert"><b>⚠️ 資料暫時無法取得</b><br>這不代表${esc(st.name)}目前沒有班次，請稍後再查，或先看下方時刻表／台鐵官網。</div>`;
+  if(!st.trains.length)
+   return head+`<div class="state-box state-none"><b>🌙 目前沒有班次</b><br>已查到資料，${esc(st.name)}目前沒有即將到離站的列車。</div>`;
+  return head+(st.status==="partial"||st.partial?`<div class="state-box state-partial" role="alert"><b>⚠️ 資料不完整</b>：以下班次僅供參考，可能還有其他班次未顯示。</div>`:"")+
   `<table class="train"><tr><th>時間</th><th>方向</th><th>車種/車次</th><th>往</th><th>狀態</th></tr>`+
-  st.trains.map(t=>`<tr><td><b>${esc(fmtTime(t.departure))}</b></td><td>${esc(t.direction)}</td><td>${esc(t.trainType)} ${esc(t.trainNo)}</td><td>${esc(t.ending)}</td><td>${t.scheduledOnly?"表定":t.delay>0?`誤點${t.delay}分`:"準點"}</td></tr>`).join("")+`</table>`
-  :`<p class="muted">目前無即將到離站列車</p>`)).join(""));
+  st.trains.map(t=>`<tr><td><b>${esc(fmtTime(t.departure))}</b></td><td>${esc(t.direction)}</td><td>${esc(t.trainType)} ${esc(t.trainNo)}</td><td>${esc(t.ending)}</td><td>${t.scheduledOnly?"表定":t.delay>0?`誤點${t.delay}分`:"準點"}</td></tr>`).join("")+`</table>`;
+ }).join(""));
 document.getElementById("garbageBtn").onclick=()=>loadLive("/api/garbage-trucks?v=1","garbageLive",d=>
  d.trucks.length?`<h3>🚛 鶯歌區出勤中 ${d.count} 輛</h3>`+d.trucks.map(t=>
   `<div class="card"><b>${esc(t.location||"位置回報中")}</b><br><span class="muted">車號 ${esc(t.car)}・回報 ${esc(t.time)}</span>`+
@@ -481,11 +494,8 @@ document.querySelectorAll(".route:not(.tt)").forEach(box=>{
 document.querySelectorAll(".route.tt").forEach(box=>{
  const btn=box.querySelector("button"),panel=box.querySelector(".routemap");
  let loaded=false;
- btn.onclick=async()=>{
-  const open=box.classList.toggle("open");
-  btn.setAttribute("aria-expanded",open);
-  btn.querySelector(".chev").textContent=open?"收起 ▴":"時刻表 ▾";
-  if(!open||loaded)return;
+ const loadTT=async()=>{
+  panel.innerHTML=`<p class="muted">載入時刻表中…</p>`;
   try{
    const r=await fetch(`/api/train-timetable?station=${box.dataset.station}&dir=${box.dataset.dir}`);
    const d=await r.json();
@@ -497,12 +507,20 @@ document.querySelectorAll(".route.tt").forEach(box=>{
      const isNext=!nextMarked&&dm!==null&&dm>=nowM;if(isNext)nextMarked=true;
      return `<tr class="${isNext?"next":""}"><td><b>${esc(fmtTime(x.departure))}</b>${isNext?'<span class="term-tag">下一班</span>':""}</td><td>${esc(x.trainType)} ${esc(x.trainNo)}</td><td>${esc(x.ending)}</td></tr>`;
    }).join("");
-   panel.innerHTML=`<div class="dir">${esc(d.station)} ${esc(d.direction)}・${esc(d.date)}・共${d.count}班</div><div class="tt-scroll"><table class="ttable"><tr><th>時間</th><th>車種/車次</th><th>往</th></tr>${rows}</table></div><p class="muted">來源：${esc(d.source)}${d.partial?"（部分資料暫時抓不到，待確認）":""}，實際以台鐵公告為準。</p>`;
+   panel.innerHTML=`<div class="dir">${esc(d.station)} ${esc(d.direction)}・${esc(d.date)}・共${d.count}班</div>`+(d.partial?`<div class="state-box state-partial" role="alert"><b>⚠️ 資料不完整</b>：部分班次資料暫時無法取得，以下可能不是全部班次。</div>`:"")+`<div class="tt-scroll"><table class="ttable"><tr><th>時間</th><th>車種/車次</th><th>往</th></tr>${rows}</table></div><p class="muted">實際以台鐵公告為準。</p>`;
    loaded=true;
    const nx=panel.querySelector("tr.next");if(nx)nx.scrollIntoView({block:"center"});
   }catch(e){
-   panel.innerHTML=`<p class="muted">時刻表暫時抓不到（待確認），請稍後再點，或用下方台鐵官網查詢。</p>`;
+   loaded=false;
+   panel.innerHTML=`<div class="state-box state-unavailable" role="alert"><b>⚠️ 時刻表資料暫時無法取得</b><br>這不代表目前沒有班次。請稍後重試，或用下方台鐵官網查詢。<br><button type="button" class="tt-retry">🔄 重新查詢時刻表</button></div>`;
+   const rb=panel.querySelector(".tt-retry");if(rb)rb.onclick=()=>loadTT();
   }
+ };
+ btn.onclick=()=>{
+  const open=box.classList.toggle("open");
+  btn.setAttribute("aria-expanded",open);
+  btn.querySelector(".chev").textContent=open?"收起 ▴":"時刻表 ▾";
+  if(open&&!loaded)loadTT();
  };
 });
 </script>
@@ -777,9 +795,10 @@ document.querySelectorAll(".route.tt").forEach(box=>{
 (function(){
  let STATIONS=null,loading=false;
  const HUBS=[
-  {title:"🚉 鳳鳴車站周圍",lat:24.97227,lng:121.33674,n:6},
-  {title:"🚇 鶯桃福德捷運站周圍",lat:24.96704,lng:121.33044,n:6},
+  {title:"🚉 鳳鳴車站周圍",ref:"鳳鳴站",lat:24.97227,lng:121.33674,n:6},
+  {title:"🚇 鶯桃福德捷運站周圍",ref:"鶯桃福德捷運站",lat:24.96704,lng:121.33044,n:6},
  ];
+ const fmtDist=d=>d<1?Math.round(d*1000)+"公尺":d.toFixed(1)+"公里";
  const escY=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const distY=(a,b,c,d)=>{const R=6371,x=(c-a)*Math.PI/180,y=(d-b)*Math.PI/180;const h=Math.sin(x/2)**2+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(y/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
  const fmtMday=m=>{const x=String(m||"").match(/T(\d{2})(\d{2})/);return x?x[1]+":"+x[2]:""};
@@ -812,12 +831,12 @@ document.querySelectorAll(".route.tt").forEach(box=>{
   const used=new Set();let html="";
   HUBS.forEach(h=>{
    const near=STATIONS.map(st=>[distY(h.lat,h.lng,st.lat,st.lng),st]).sort((a,b)=>a[0]-b[0]).slice(0,h.n);
-   html+='<h3 class="grp">'+h.title+'</h3>'+near.map(([d,st])=>{used.add(st.sno);return row(st,"・約"+Math.round(d*1000)+"公尺")}).join("");
+   html+='<h3 class="grp">'+h.title+'</h3>'+near.map(([d,st])=>{used.add(st.sno);return row(st,"・距"+h.ref+"約"+fmtDist(d))}).join("");
   });
   // 鳳鳴里/鳳福里/鳳祥里生活圈：鳳鳴重劃區一帶（緯度24.958以北、經度121.3385以西）其餘站點
   const life=STATIONS.filter(st=>!used.has(st.sno)&&st.lat>=24.958&&st.lng<=121.3385)
     .sort((a,b)=>a.name.localeCompare(b.name,"zh-Hant"));
-  if(life.length)html+='<h3 class="grp">🏘 鳳鳴里・鳳福里・鳳祥里生活圈</h3>'+life.map(st=>row(st)).join("");
+  if(life.length)html+='<h3 class="grp">🏘 鳳鳴里・鳳福里・鳳祥里生活圈</h3>'+life.map(st=>row(st,"・距鳳鳴站約"+fmtDist(distY(HUBS[0].lat,HUBS[0].lng,st.lat,st.lng)))).join("");
   const upd=STATIONS.length?fmtMday(STATIONS[0].mday):"";
   html+='<p class="muted">鶯歌區共'+STATIONS.length+'站'+(upd?"・資料更新 "+upd:"")+'。其他站點請用上方搜尋或定位。</p>';
   document.getElementById("ybResults").innerHTML=html;bindStars();
@@ -841,7 +860,7 @@ document.querySelectorAll(".route.tt").forEach(box=>{
   if(el){el.classList.add("hl");el.scrollIntoView({behavior:"smooth",block:"center"});}
   else if(STATIONS){
    const st=STATIONS.find(x=>x.sno===sno);
-   if(st){document.getElementById("ybResults").innerHTML='<h3 class="grp">⭐ 我的常用站點</h3>'+row(st);bindStars();scrollToStation(sno);}
+   if(st){document.getElementById("ybResults").innerHTML='<h3 class="grp">⭐ 我的常用站點</h3>'+row(st,"・距鳳鳴站約"+fmtDist(distY(HUBS[0].lat,HUBS[0].lng,st.lat,st.lng)));bindStars();scrollToStation(sno);}
   }
  }
  document.getElementById("ybBtn").onclick=()=>{STATIONS=null;window.loadYouBike();};
@@ -853,7 +872,7 @@ document.querySelectorAll(".route.tt").forEach(box=>{
   if(!q){renderDefault();return;}
   if(!STATIONS){window.loadYouBike();return;}
   const hits=STATIONS.filter(st=>(st.name+st.address).includes(q)).slice(0,20);
-  document.getElementById("ybResults").innerHTML=hits.length?'<h3 class="grp">搜尋結果（'+hits.length+'站）</h3>'+hits.map(st=>row(st)).join(""):'<p class="muted">查不到，換站名或路名試試</p>';
+  document.getElementById("ybResults").innerHTML=hits.length?'<h3 class="grp">搜尋結果（'+hits.length+'站）</h3>'+hits.map(st=>row(st,"・距鳳鳴站約"+fmtDist(distY(HUBS[0].lat,HUBS[0].lng,st.lat,st.lng)))).join(""):'<p class="muted">查不到，換站名或路名試試</p>';
   bindStars();
  });
  document.getElementById("ybLocate").onclick=async()=>{
@@ -862,7 +881,7 @@ document.querySelectorAll(".route.tt").forEach(box=>{
   const box=document.getElementById("ybResults");box.innerHTML='<p class="muted">定位中…</p>';
   navigator.geolocation.getCurrentPosition(p=>{
    const near=STATIONS.map(st=>[distY(p.coords.latitude,p.coords.longitude,st.lat,st.lng),st]).sort((a,b)=>a[0]-b[0]).slice(0,5);
-   box.innerHTML='<h3 class="grp">📍 離你最近的5站</h3>'+near.map(([d,st])=>row(st,"・約"+(d<1?Math.round(d*1000)+"公尺":d.toFixed(1)+"公里"))).join("");
+   box.innerHTML='<h3 class="grp">📍 離你最近的5站</h3>'+near.map(([d,st])=>row(st,"・距你約"+fmtDist(d))).join("");
    bindStars();
   },()=>{box.innerHTML='<p class="muted">定位失敗，請允許定位或用搜尋站名。</p>';});
  };
