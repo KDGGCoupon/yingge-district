@@ -177,6 +177,15 @@ if(text===null){marquee.hidden=true;return;}
 for(var i=0;i<texts.length;i++)texts[i].textContent=text;
 })();
 </script>
+<!-- 跨年通宵跑馬燈：2027/1/1 上午6時後自動消失 -->
+<a class="marquee" id="newYearMarquee" href="https://news.ltn.com.tw/news/NewTaipei/paper/1784239" target="_blank" rel="noopener" aria-label="新北捷運跨年通宵營運通知，點開看詳情" style="background:#1a237e;color:#fff;border-bottom-color:#0d1442">
+<span class="marquee-track" style="animation-duration:26s"><span class="marquee-text">🎆 新北捷運4線跨年通宵營運！三鶯線元旦凌晨0時至上午6時班距約10至25分鐘，從台北散場回鶯歌可搭板南線到頂埔站轉三鶯線，不用趕末班車 →</span><span class="marquee-text" aria-hidden="true">🎆 新北捷運4線跨年通宵營運！三鶯線元旦凌晨0時至上午6時班距約10至25分鐘，從台北散場回鶯歌可搭板南線到頂埔站轉三鶯線，不用趕末班車 →</span></span>
+</a>
+<script>
+(function(){
+if(new Date()>=new Date("2027-01-01T06:00:00+08:00"))document.getElementById("newYearMarquee").hidden=true;
+})();
+</script>
 <header>
 <div class="hero" id="hero" role="img" aria-label="鶯歌鳳鳴卡通表頭圖"><img id="heroFengming" class="hero-on" src="assets/header-fengming.jpg" alt="" aria-hidden="true"><img id="heroYingge" src="assets/header-yingge.jpg" alt="" aria-hidden="true"></div>
 <div class="title"><h1>🏺 鶯歌鳳鳴交通生活圈</h1><p>Yingge Fengming・給鶯歌鳳鳴鄰居的生活查詢</p></div>
