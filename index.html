@@ -171,8 +171,9 @@ var marquee=document.getElementById("tpassMarquee");
 var texts=document.querySelectorAll("[data-marquee-text]");
 var today=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
 var text=null;
-if(today<"2027-01-01")text=WAVE1;
-else if(today<"2027-07-01")text=WAVE2;
+if(new Date()>=new Date("2027-01-01T08:00:00+08:00"))text=null;
+else if(today<"2027-01-01")text=WAVE1;
+else text=WAVE2;
 if(text===null){marquee.hidden=true;return;}
 for(var i=0;i<texts.length;i++)texts[i].textContent=text;
 })();
@@ -183,7 +184,7 @@ for(var i=0;i<texts.length;i++)texts[i].textContent=text;
 </a>
 <script>
 (function(){
-if(new Date()>=new Date("2027-01-01T06:00:00+08:00"))document.getElementById("newYearMarquee").hidden=true;
+if(new Date()>=new Date("2027-01-01T08:00:00+08:00"))document.getElementById("newYearMarquee").hidden=true;
 })();
 </script>
 <header>
