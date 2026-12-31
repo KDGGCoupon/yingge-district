@@ -387,7 +387,7 @@ function renderDefault(){
   `<h3>接下來要來的（表定）</h3>`+(upcoming.length?upcoming.map(s=>card(s)).join(""):`<p class="muted">今天表定班次已結束</p>`);
 }
 if(new Date()>new Date("2027-01-03T23:59:59+08:00")){const h=document.getElementById("garbageHoliday");if(h)h.remove();}
-fetch("data/garbage-yingge.json").then(r=>r.json()).then(d=>{
+fetch("data/garbage-yingge.json",{cache:"no-cache"}).then(r=>r.json()).then(d=>{
  STOPS=d.stops;
  document.getElementById("gStatus").textContent=`共${STOPS.length}個清運點・來源：${d.source}・資料更新 ${d.updatedAt.slice(0,10)}`;
  renderDefault();
