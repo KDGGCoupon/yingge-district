@@ -131,11 +131,16 @@ async function handleTrain(env, ctx) {
   // 先抓兩站即時看板（2次）；單站看板失敗不整支 502，改靠時刻表補班
   const liveByStation = {};
   const liveFailed = {};
+  let dataUpdatedAt = null;
   for (const st of TRAIN_STATIONS) {
     let rows = [];
     try {
       rows = await tdxGet(env, `/v2/Rail/TRA/LiveBoard/Station/${st.id}?$format=JSON`);
     } catch (e) { partial = true; liveFailed[st.id] = true; }
+    for (const r of Array.isArray(rows) ? rows : []) {
+      const t = r.UpdateTime || r.SrcUpdateTime || "";
+      if (t && (!dataUpdatedAt || t > dataUpdatedAt)) dataUpdatedAt = t;
+    }
     // 實測 Direction：0=北上（1048往七堵）、1=南下（1283往楊梅），與舊標籤相反，已修正
     liveByStation[st.id] = (Array.isArray(rows) ? rows : []).map((r) => ({
       trainNo: r.TrainNo || "",
@@ -194,7 +199,7 @@ async function handleTrain(env, ctx) {
     if (status === "unavailable") partial = true;
     stations.push({ id: st.id, name: st.name, status, partial: stationFailed, trains: picked.map(({_diff, ...t}) => t) });
   }
-  return { ok: true, partial, source: "TDX 臺鐵即時看板＋每日時刻表", updatedAt: new Date().toISOString(), stations };
+  return { ok: true, partial, source: "臺鐵即時看板＋每日時刻表", dataUpdatedAt, updatedAt: new Date().toISOString(), stations };
 }
 
 
@@ -222,7 +227,7 @@ async function handleTrainTimetable(env, ctx, url) {
     .sort((a,b) => (depMins(a.departure) ?? 9999) - (depMins(b.departure) ?? 9999));
   // 查得到請求卻一班都沒有（北上時刻表曾空白）：視為資料暫時無法取得，不回空白時刻表
   if (!trains.length) return { ok:false, status:"unavailable", error:"timetable_unavailable", message:"時刻表資料暫時無法取得，請稍後再試", date:now.date, station:st.name, direction, partial:true, count:0, trains:[] };
-  return { ok:true, status: okCount < dests.length ? "partial" : "ok", source:"TDX 臺鐵每日時刻表", date:now.date, station:st.name, direction, partial: okCount < dests.length, count:trains.length, trains };
+  return { ok:true, status: okCount < dests.length ? "partial" : "ok", source:"臺鐵每日時刻表", date:now.date, station:st.name, direction, partial: okCount < dests.length, count:trains.length, trains };
 }
 
 // 逐路線到站快取：TDX 免費額度每分鐘次數有限，/api/bus 一次查六線很容易撞限流，
@@ -294,7 +299,7 @@ async function handleBus(env, url, ctx) {
       }));
     out.push({ route, stops });
   }
-  return { ok: true, partial, mode, source: "TDX 新北市公車預估到站", updatedAt: new Date().toISOString(), routes: out };
+  return { ok: true, partial, mode, source: "新北市公車預估到站", updatedAt: new Date().toISOString(), routes: out };
 }
 
 // 路線站序（路線圖）：TDX 新北公車 StopOfRoute，站序很少變，快取 6 小時省額度
@@ -323,7 +328,7 @@ async function handleBusStops(env, url) {
     stops: detail.map((x) => x.name),
     stopsDetail: detail,
   }));
-  return { ok: true, source: city==="Taoyuan" ? "TDX 桃園市公車路線站序" : "TDX 新北市公車路線站序", updatedAt: new Date().toISOString(), route, directions };
+  return { ok: true, source: city==="Taoyuan" ? "桃園市公車路線站序" : "新北市公車路線站序", updatedAt: new Date().toISOString(), route, directions };
 }
 
 // 單一路線即時到站（點開路線才查，120秒快取）
@@ -348,7 +353,8 @@ async function handleBusEta(env, url, ctx) {
   // 有即時預估的排前面給摘要用；完整清單 stopsAll 給站序逐站對應（含尚未發車/末班已過）
   const stops = all.filter((x) => x.minutes !== null && x.status === 0)
     .sort((a, b) => a.minutes - b.minutes).slice(0, 10);
-  return { ok: true, partial, source: city==="Taoyuan" ? "TDX 桃園市公車預估到站" : "TDX 新北市公車預估到站", updatedAt: new Date().toISOString(), route, stops, stopsAll: all, total: all.length, liveCount: stops.length };
+  const dataUpdatedAt = (Array.isArray(rows) ? rows : []).map(r => r.UpdateTime || r.SrcUpdateTime || "").filter(Boolean).sort().pop() || null;
+  return { ok: true, partial, source: city==="Taoyuan" ? "桃園市公車預估到站" : "新北市公車預估到站", dataUpdatedAt, updatedAt: new Date().toISOString(), route, stops, stopsAll: all, total: all.length, liveCount: stops.length };
 }
 
 // 鶯歌垃圾車即時位置（只回鶯歌區出勤車輛；深夜可能 0 輛屬正常）
@@ -388,7 +394,7 @@ async function handleCctv(env){
     const id=r.CCTVID||r.CctvID||"";
     if(CCTV_CODES.includes(id)) cams[id]={url:r.VideoStreamURL||"",link:r.LinkURL||""};
   }
-  return {ok:true,source:"TDX 新北市路況攝影機",updatedAt:new Date().toISOString(),count:Object.keys(cams).length,cams};
+  return {ok:true,source:"新北市路況攝影機",updatedAt:new Date().toISOString(),count:Object.keys(cams).length,cams};
 }
 
 // 鶯歌區 YouBike 即時可借/可還（前端再依鳳鳴車站/鶯桃福德捷運/鳳鳴鳳福鳳祥生活圈分組優先顯示）
@@ -413,9 +419,11 @@ async function handleYouBike() {
     mday: r.mday || "",
   })).filter((x) => x.name && x.lat && x.lng);
   if (!stations.length) throw new Error("NTPC youbike empty");
+  const dataUpdatedAt = stations.map(x => x.mday).filter(Boolean).sort().pop() || null;
   return {
     ok: true,
     source: "新北市政府交通局開放資料（YouBike2.0，每5分鐘更新）",
+    dataUpdatedAt,
     updatedAt: new Date().toISOString(),
     count: stations.length,
     stations,
@@ -452,7 +460,7 @@ export default {
       return json({
         ok: false,
         error: "tdx_not_configured",
-        message: "即時資料待設定：TDX 金鑰尚未放入 Cloudflare Worker 機密",
+        message: "即時資料暫時無法取得，請稍後再試",
       }, 503, { "cache-control": "no-store" });
     }
     // 邊緣快取：同路徑（含 route 參數）120 秒內共用，不重打 TDX
@@ -474,7 +482,7 @@ export default {
       return res;
     } catch (e) {
       const m = String(e && e.message || "").match(/(token )?([0-9]{3})/);
-      return json({ ok: false, error: "tdx_error", message: "TDX 即時資料暫時抓不到，請稍後再試", detail: m ? (m[1] ? "token_" : "api_") + m[2] : String(e && e.name || "unknown") }, 502,
+      return json({ ok: false, error: "tdx_error", message: "即時資料暫時抓不到，請稍後再試", detail: m ? (m[1] ? "token_" : "api_") + m[2] : String(e && e.name || "unknown") }, 502,
         { "cache-control": "no-store" });
     }
   },
