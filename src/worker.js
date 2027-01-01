@@ -30,6 +30,14 @@ function routeCity(url){
 }
 
 let tokenCache = { token: null, expiresAt: 0 };
+let tokenPromise = null;
+// 所有外部 fetch 都要有逾時：TDX 卡住時不能讓使用者無限等
+async function fetchTimeout(url, opts = {}, ms = 6000) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), ms);
+  try { return await fetch(url, { ...opts, signal: ctrl.signal }); }
+  finally { clearTimeout(timer); }
+}
 
 function json(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data), {
@@ -38,44 +46,55 @@ function json(data, status = 200, extraHeaders = {}) {
   });
 }
 
-async function getToken(env) {
+async function getToken(env, timeoutMs = 4000) {
   const now = Date.now();
   if (tokenCache.token && now < tokenCache.expiresAt - 60000) return tokenCache.token;
-  const body = new URLSearchParams({
-    grant_type: "client_credentials",
-    client_id: String(env.TDX_CLIENT_ID).trim(),
-    client_secret: String(env.TDX_CLIENT_SECRET).trim(),
-  });
-  const res = await fetch(TOKEN_URL, {
-    method: "POST",
-    headers: { "content-type": "application/x-www-form-urlencoded" },
-    body,
-  });
-  if (!res.ok) throw new Error(`TDX token ${res.status}`);
-  const data = await res.json();
-  tokenCache = {
-    token: data.access_token,
-    expiresAt: now + (data.expires_in || 86400) * 1000,
-  };
-  return tokenCache.token;
+  if (tokenPromise) return tokenPromise; // 平行查詢共用同一次取 token，不重打
+  tokenPromise = (async () => {
+    const body = new URLSearchParams({
+      grant_type: "client_credentials",
+      client_id: String(env.TDX_CLIENT_ID).trim(),
+      client_secret: String(env.TDX_CLIENT_SECRET).trim(),
+    });
+    const res = await fetchTimeout(TOKEN_URL, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body,
+    }, timeoutMs);
+    if (!res.ok) throw new Error(`TDX token ${res.status}`);
+    const data = await res.json();
+    tokenCache = {
+      token: data.access_token,
+      expiresAt: Date.now() + (data.expires_in || 86400) * 1000,
+    };
+    return tokenCache.token;
+  })();
+  try { return await tokenPromise; } finally { tokenPromise = null; }
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function tdxGet(env, path) {
-  // TDX 每分鐘次數有限：429（限流）與 5xx 退避重試兩次，避免整支 API 直接 502
+async function tdxGet(env, path, opts = {}) {
+  // TDX 每分鐘次數有限：429（限流）與 5xx 退避重試，避免整支 API 直接 502。
+  // 每支 fetch 有逾時、整體有 deadline，卡住就快速失敗走備援，不讓使用者等超過約8秒。
+  const deadline = opts.deadline || (Date.now() + 12000);
+  const maxRetries = opts.retries ?? 2;
   for (let attempt = 0; ; attempt++) {
-    const token = await getToken(env);
-    const res = await fetch(`${API_BASE}${path}`, {
+    const remain = deadline - Date.now();
+    if (remain < 800) throw new Error("TDX timeout");
+    const token = await getToken(env, Math.min(4000, remain));
+    const res = await fetchTimeout(`${API_BASE}${path}`, {
       headers: { authorization: `Bearer ${token}`, "accept-encoding": "gzip" },
-    });
+    }, Math.min(opts.timeoutMs || 6000, Math.max(800, deadline - Date.now())));
     if (res.ok) return res.json();
-    if (res.status === 401 && attempt === 0) { // token 可能失效，清掉重取一次
+    if (res.status === 401 && attempt === 0 && deadline - Date.now() > 2000) {
       tokenCache = { token: null, expiresAt: 0 };
       continue;
     }
-    if ((res.status === 429 || res.status >= 500) && attempt < 2) {
-      await sleep(attempt === 0 ? 1300 : 2600);
+    if ((res.status === 429 || res.status >= 500) && attempt < maxRetries) {
+      const wait = attempt === 0 ? 700 : 1400;
+      if (deadline - Date.now() < wait + 1500) throw new Error(`TDX ${res.status}`);
+      await sleep(wait);
       continue;
     }
     throw new Error(`TDX ${res.status}`);
@@ -97,7 +116,7 @@ function depMins(t) { const m = String(t||"").match(/(\d{1,2}):(\d{2})/); return
 
 // 每日時刻表補「再下一班」：LiveBoard 只給即將到離站班次。
 // 用 OD 時刻表（北上往臺北/板橋、南下往中壢/新竹）補齊，長快取 6 小時省 TDX 額度。
-async function odTimetable(env, ctx, origin, dest, date, direction, dayOffset) {
+async function odTimetable(env, ctx, origin, dest, date, direction, dayOffset, opts = {}) {
   const path = `/v2/Rail/TRA/DailyTimetable/OD/${origin}/to/${dest}/${date}?$format=JSON`;
   const cache = caches.default;
   const key = new Request(`https://yingge-cache.local/od/${origin}/${dest}/${date}`);
@@ -105,7 +124,7 @@ async function odTimetable(env, ctx, origin, dest, date, direction, dayOffset) {
   const hit = await cache.match(key);
   if (hit) { try { rows = await hit.json(); cached = true; } catch(e) {} }
   if (!rows) {
-    rows = await tdxGet(env, path);
+    rows = await tdxGet(env, path, opts);
     // 空結果不長快取：避免一次異常把時刻表空白 6 小時
     if (ctx && Array.isArray(rows) && rows.length) ctx.waitUntil(cache.put(key, new Response(JSON.stringify(rows), { headers: {"content-type":"application/json", "cache-control":"public, max-age=21600"} })));
   }
@@ -127,21 +146,22 @@ async function odTimetable(env, ctx, origin, dest, date, direction, dayOffset) {
 
 async function handleTrain(env, ctx) {
   const now = taipeiNow();
+  const deadline = Date.now() + 8000; // 整支 /api/train 上限約8秒，逾時快速走備援
+  const q = { deadline, timeoutMs: 4500, retries: 1 };
   let partial = false;
-  // 先抓兩站即時看板（2次）；單站看板失敗不整支 502，改靠時刻表補班
+  // 兩站即時看板平行查（原本循序，TDX 慢時時間直接疊加）；單站失敗不整支 502
   const liveByStation = {};
   const liveFailed = {};
   let dataUpdatedAt = null;
-  for (const st of TRAIN_STATIONS) {
+  await Promise.all(TRAIN_STATIONS.map(async (st) => {
     let rows = [];
     try {
-      rows = await tdxGet(env, `/v2/Rail/TRA/LiveBoard/Station/${st.id}?$format=JSON`);
+      rows = await tdxGet(env, `/v2/Rail/TRA/LiveBoard/Station/${st.id}?$format=JSON`, q);
     } catch (e) { partial = true; liveFailed[st.id] = true; }
     for (const r of Array.isArray(rows) ? rows : []) {
       const t = r.UpdateTime || r.SrcUpdateTime || "";
       if (t && (!dataUpdatedAt || t > dataUpdatedAt)) dataUpdatedAt = t;
     }
-    // 實測 Direction：0=北上（1048往七堵）、1=南下（1283往楊梅），與舊標籤相反，已修正
     liveByStation[st.id] = (Array.isArray(rows) ? rows : []).map((r) => ({
       trainNo: r.TrainNo || "",
       direction: r.Direction === 0 ? "北上" : r.Direction === 1 ? "南下" : "",
@@ -153,30 +173,37 @@ async function handleTrain(env, ctx) {
       platform: r.Platform || "",
       scheduledOnly: false, dayOffset: 0,
     })).filter(t => t.trainNo && t.departure && t.direction);
+  }));
+  // 時刻表補班：只補看板不足的方向，全部平行查（多數命中6小時快取，幾乎不打 TDX）
+  const schedByStation = {};
+  const schedFailed = {};
+  const schedAllCached = {};
+  const jobs = [];
+  for (const st of TRAIN_STATIONS) {
+    schedByStation[st.id] = []; schedAllCached[st.id] = true;
+    const liveCount = (dir) => liveByStation[st.id].filter(t => t.direction === dir).length;
+    for (const [dest, dir] of [["1000", "北上"], ["1100", "南下"]].filter(([, dir]) => liveCount(dir) < 2)) {
+      jobs.push((async () => {
+        try {
+          const r = await odTimetable(env, ctx, st.id, dest, now.date, dir, 0, q);
+          schedByStation[st.id].push(...r.trains);
+          if (!r.cached) schedAllCached[st.id] = false;
+        } catch (e) { schedAllCached[st.id] = false; partial = true; schedFailed[st.id] = true; }
+      })());
+    }
   }
+  await Promise.all(jobs);
   const stations = [];
   for (const st of TRAIN_STATIONS) {
-    // 時刻表補「再下一班」：北上往臺北、南下往中壢，今日先行（長快取6小時）
-    // TDX 每分鐘次數有限，補班用 allSettled，限流的那支下次查詢自動補齊
-    let sched = [], allCached = true;
-    let stationFailed = !!liveFailed[st.id];
-    // 即時看板已給足每方向2班就不查時刻表：一次 /api/train 原本打6支TDX（2看板+4時刻表），
-    // 超過免費額度每分鐘上限，最後一支必被限流、鳳鳴常少一班。只補看板不足的方向。
-    const liveCount = (dir) => liveByStation[st.id].filter(t => t.direction === dir).length;
-    // 循序抓（不平行爆打 TDX 限流），單支失敗標 partial、不擋其他方向
-    for (const [dest, dir] of [["1000", "北上"], ["1100", "南下"]].filter(([, dir]) => liveCount(dir) < 2)) {
-      try {
-        const r = await odTimetable(env, ctx, st.id, dest, now.date, dir, 0);
-        sched.push(...r.trains); if (!r.cached) allCached = false;
-      } catch (e) { allCached = false; partial = true; stationFailed = true; }
-    }
+    const sched = schedByStation[st.id];
+    let stationFailed = !!liveFailed[st.id] || !!schedFailed[st.id];
     const mergePick = (extra) => {
       const byKey = new Map();
       for (const t of [...sched, ...extra, ...liveByStation[st.id]]) byKey.set(`${t.dayOffset}|${t.trainNo}|${t.departure}`, t);
       const upcoming = [...byKey.values()].map(t => {
         const dm = depMins(t.departure);
         let diff = dm === null ? null : (t.dayOffset*1440 + dm + (t.delay||0)) - now.mins;
-        if (diff !== null && diff < -720 && dm < 180) diff += 1440; // 僅凌晨班次視為跨午夜，其餘用明日時刻表
+        if (diff !== null && diff < -720 && dm < 180) diff += 1440;
         return { ...t, _diff: diff };
       }).filter(t => t._diff !== null && t._diff >= -3 && t._diff < 1080).sort((a,b) => a._diff - b._diff);
       const picked = [];
@@ -184,17 +211,14 @@ async function handleTrain(env, ctx) {
       return picked;
     };
     let picked = mergePick([]);
-    // 深夜今日班次不足且今日時刻表已快取時，再補明日時刻表（避免同次請求打太多支被限流）
-    if (allCached && now.mins >= 21*60 && picked.length < 4) {
+    if (schedAllCached[st.id] && now.mins >= 21*60 && picked.length < 4 && deadline - Date.now() > 2500) {
       const extra = [];
-      for (const [dest, dir] of [["1000", "北上"], ["1100", "南下"]]) {
-        try { extra.push(...(await odTimetable(env, ctx, st.id, dest, now.tomorrow, dir, 1)).trains); }
+      await Promise.all([["1000", "北上"], ["1100", "南下"]].map(async ([dest, dir]) => {
+        try { extra.push(...(await odTimetable(env, ctx, st.id, dest, now.tomorrow, dir, 1, q)).trains); }
         catch (e) { partial = true; stationFailed = true; }
-      }
+      }));
       if (extra.length) picked = mergePick(extra);
     }
-    // 明確區分狀態，避免趕車的人把抓取故障誤認成真的沒車：
-    // unavailable=資料暫時無法取得、no_service=已查到資料且目前沒有班次、partial=有班次但部分資料缺漏
     const status = picked.length ? (stationFailed ? "partial" : "ok") : (stationFailed ? "unavailable" : "no_service");
     if (status === "unavailable") partial = true;
     stations.push({ id: st.id, name: st.name, status, partial: stationFailed, trains: picked.map(({_diff, ...t}) => t) });
@@ -468,19 +492,46 @@ export default {
     const cacheKey = new Request(url.toString(), { method: "GET" });
     const cached = await cache.match(cacheKey);
     if (cached) return cached;
+    const trainStaleKey = new Request("https://yingge-cache.local/train-last-good");
     try {
-      const data = url.pathname === "/api/train" ? await handleTrain(env, ctx)
+      let data = url.pathname === "/api/train" ? await handleTrain(env, ctx)
         : url.pathname === "/api/train-timetable" ? await handleTrainTimetable(env, ctx, url)
         : url.pathname === "/api/bus-stops" ? await handleBusStops(env, url)
         : url.pathname === "/api/bus-eta" ? await handleBusEta(env, url, ctx)
         : url.pathname === "/api/cctv" ? await handleCctv(env)
         : await handleBus(env, url, ctx);
       // 站序快取24小時（路線少變，省TDX額度）、時刻表快取6小時；partial（部分抓取失敗）只快取30秒，讓下次查詢能補齊，不把空白留住
-      const ttl = data.partial ? 30 : url.pathname === "/api/bus-stops" ? 86400 : (url.pathname === "/api/train-timetable" || url.pathname === "/api/cctv") ? 21600 : CACHE_TTL;
+      // 火車全站都抓不到時，先回10分鐘內的上一份好資料並標明較舊，不讓使用者看空白
+      if (url.pathname === "/api/train" && !(data.stations || []).some(st => st.trains && st.trains.length)) {
+        const staleHit = await cache.match(trainStaleKey);
+        if (staleHit) {
+          try {
+            const stale = await staleHit.json();
+            if ((stale.stations || []).some(st => st.trains && st.trains.length)) {
+              data = { ...stale, partial: true, stale: true, message: "即時資料暫時無法取得，以下是稍早的資料，請以台鐵官網為準" };
+            }
+          } catch (e) {}
+        }
+      } else if (url.pathname === "/api/train" && (data.stations || []).some(st => st.trains && st.trains.length)) {
+        ctx.waitUntil(cache.put(trainStaleKey, new Response(JSON.stringify(data), { headers: { "content-type": "application/json", "cache-control": "public, max-age=600" } })));
+      }
+      const ttl = data.stale ? 15 : data.partial ? 30 : url.pathname === "/api/bus-stops" ? 86400 : (url.pathname === "/api/train-timetable" || url.pathname === "/api/cctv") ? 21600 : CACHE_TTL;
       const res = json(data, data.ok === false ? 400 : 200, { "cache-control": data.ok === false ? "no-store" : `public, max-age=${ttl}` });
       ctx.waitUntil(cache.put(cacheKey, res.clone()));
       return res;
     } catch (e) {
+      if (url.pathname === "/api/train") {
+        const staleHit = await cache.match(trainStaleKey).catch(() => null);
+        if (staleHit) {
+          try {
+            const stale = await staleHit.json();
+            if ((stale.stations || []).some(st => st.trains && st.trains.length)) {
+              return json({ ...stale, partial: true, stale: true, message: "即時資料暫時無法取得，以下是稍早的資料，請以台鐵官網為準" }, 200, { "cache-control": "public, max-age=15" });
+            }
+          } catch (e2) {}
+        }
+        return json({ ok: false, error: "train_unavailable", message: "火車即時資料暫時無法取得，請稍後再查或看台鐵官網" }, 502, { "cache-control": "no-store" });
+      }
       const m = String(e && e.message || "").match(/(token )?([0-9]{3})/);
       return json({ ok: false, error: "tdx_error", message: "即時資料暫時抓不到，請稍後再試", detail: m ? (m[1] ? "token_" : "api_") + m[2] : String(e && e.name || "unknown") }, 502,
         { "cache-control": "no-store" });

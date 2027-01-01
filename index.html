@@ -507,19 +507,23 @@ document.addEventListener("click",e=>{
 setInterval(()=>{Object.keys(FRESH).forEach(k=>{if(!FRESH[k].dedicated)return;const h=document.getElementById(k);if(h)h.innerHTML=freshHtml(k);});},30000);
 async function loadLive(path,elId,render,opts){
  opts=opts||{};
- const el=document.getElementById(elId);el.innerHTML=`<p class="muted">查詢中…</p>`;
+ const el=document.getElementById(elId);el.innerHTML=`<p class="muted">查詢中…（最多等約10秒，太久會自動顯示備援）</p>`;
  const failHtml=msg=>{
   const last=FRESH[opts.freshId||elId];
   return `<div class="state-box state-unavailable" role="alert"><b>⚠️ 資料暫時無法取得</b><br>${esc(msg)}，這不代表目前沒有班次。請稍後再查，或先用下方班表／官網查詢。`
    +(last?`<br>最後一次成功取得：${fmtClock(last.fetched)}（官方資料時間：${last.upstream?fmtClock(last.upstream):"未知"}），不會把舊資料當成即時資料。`:"")
+   +(opts.official?`<br><a href="${opts.official[1]}" target="_blank" rel="noopener">${esc(opts.official[0])}查詢 ↗</a>`:"")
    +(opts.retryId?`<br><button type="button" data-fresh-retry="${opts.retryId}">🔄 重新查詢</button>`:"")+`</div>`;
  };
  try{
-  const r=await fetch(path);const d=await r.json();
+  const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),10000);
+  let r;try{r=await fetch(path,{signal:ctrl.signal});}finally{clearTimeout(timer);}
+  const d=await r.json();
   if(!d.ok){el.innerHTML=failHtml(d.message||"即時資料暫時無法取得");return;}
   const bar=setFresh(opts.freshId||elId,d,Object.assign({},opts,{dedicated:!!opts.freshId}));
-  el.innerHTML=(opts.freshId?"":bar)+render(d);
- }catch(e){el.innerHTML=failHtml("即時資料暫時無法取得");}
+  const staleBox=d.stale?`<div class="state-box state-partial" role="alert"><b>⚠️ 資料暫時無法取得</b><br>${esc(d.message||"以下是稍早的資料，請以官方為準")}</div>`:"";
+  el.innerHTML=(opts.freshId?"":bar)+staleBox+render(d);
+ }catch(e){el.innerHTML=failHtml(e&&e.name==="AbortError"?"查詢等太久，已先停下來":"即時資料暫時無法取得");}
 }
 document.getElementById("trainBtn").onclick=()=>loadLive("/api/train","trainLive",d=>
  d.stations.map(st=>{
