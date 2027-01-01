@@ -277,6 +277,17 @@ p.muted a:not(.btn)[href*="ebus.tycg.gov.tw"],p.muted a:not(.btn)[href="https://
 .panel-head h2{flex:1;min-width:0;margin:0}
 .copy-link-btn{flex:0 0 auto;min-height:44px;background:#fff;border:1.5px solid #1a7f4b;color:#146c2e;border-radius:999px;padding:8px 14px;font-size:14px;font-weight:800;cursor:pointer;white-space:nowrap}
 .copy-link-btn.copied{background:#e8f5ee;border-color:#146c2e}
+/* 公告重點靜態行：手機直接讀，不用等跑馬燈滾完 */
+.announce-points{background:#fff8e1;border-bottom:2px solid #e6c65c;padding:8px 14px}
+.announce-points[hidden]{display:none}
+.announce-title{margin:0 0 2px;font-weight:900;font-size:14px;color:#7a5b00}
+.announce-points a{display:flex;align-items:center;min-height:44px;padding:4px 0;color:#5a3b00;text-decoration:none;font-size:15px;line-height:1.5}
+.announce-points a[hidden]{display:none}
+.announce-points a b{white-space:nowrap}
+/* 路線／站點分享鈕 */
+.share-btn{flex:0 0 48px;min-width:44px;min-height:44px;background:#e8f5ee;border:0;border-left:1px solid #d7e8dd;color:#146c2e;font-size:18px;line-height:1;cursor:pointer;padding:0}
+.yb-row .share-btn{flex:0 0 44px;height:44px;border:1px solid #bcd8c6;border-radius:10px}
+.g-actions .share-btn{flex:0 0 auto;border:1.5px solid #1a7f4b;border-radius:10px;padding:8px 14px;font-size:15px;font-weight:700}
 .card .copy-link-btn{margin-top:8px}
 .deal-hint{border-top:1px dashed #cfd8d2;margin-top:14px;padding-top:10px;font-size:14px;color:#556;line-height:1.6}
 .deal-hint a{display:inline-flex;align-items:center;min-height:44px;padding:4px 6px;color:#c8102e;font-weight:800;text-decoration:none;white-space:nowrap}
@@ -286,6 +297,24 @@ p.muted a:not(.btn)[href*="ebus.tycg.gov.tw"],p.muted a:not(.btn)[href="https://
 </style><noscript><style>section.panel[hidden]{display:block}</style></noscript><!-- Google tag (gtag.js) - 共用 KDGG 評估 ID，以 hostname 區分站別 -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-X91MT5QYYF"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-X91MT5QYYF');</script>
+<script>
+// 分享連結：一律正式網域＋UTM（utm_source=share、utm_medium=community、utm_campaign=2027jan_yingge_<任務>）
+window.ygShareUrl=function(task,query,hash){
+ var slug=String(task||"home").toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_+|_+$/g,"")||"home";
+ var p=new URLSearchParams();
+ p.set("utm_source","share");p.set("utm_medium","community");p.set("utm_campaign","2027jan_yingge_"+slug);
+ if(query)Object.keys(query).forEach(function(k){if(query[k])p.set(k,query[k]);});
+ return "https://yingge.kdggcoupon.com/?"+p.toString()+(hash?"#"+hash:"");
+};
+window.ygShareClick=function(task,item){
+ if(typeof gtag==="function")gtag("event","share_click",{site:location.hostname,content_type:String(task||"home"),item_id:String(item||task||"home")});
+};
+window.ygCopyText=function(text,done){
+ function fallback(){var ta=document.createElement("textarea");ta.value=text;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();var ok=false;try{ok=document.execCommand("copy");}catch(e){}document.body.removeChild(ta);done(ok);}
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(function(){done(true);},fallback);
+ else fallback();
+};
+</script>
 </head><body>
 <!-- TPASS 通知跑馬燈：點開官方公告；2027/1/1 自動換 2% 版，2027/7/1 00:00 自動消失 -->
 <a class="marquee" id="tpassMarquee" data-announce-end="2027-07-01T00:00:00+08:00" data-announce-period="生效至2027/6/30" href="https://tpass.gov.tw/esgtms/svc/webui/news-content-detail?seq=107" target="_blank" rel="noopener" aria-label="TPASS 常客回饋加碼通知，點開官方公告">
@@ -322,6 +351,22 @@ if(new Date()>=new Date("2027-01-01T08:00:00+08:00"))document.getElementById("ne
 <script>
 (function(){
 if(new Date()>=new Date("2027-01-02T06:00:00+08:00"))document.getElementById("coldMarquee").hidden=true;
+})();
+</script>
+<!-- 公告重點靜態行：與上方跑馬燈同一則公告，手機直接讀重點；到期自動隱藏（低溫至2027/1/2清晨6時） -->
+<div class="announce-points" id="announcePoints" aria-label="公告重點">
+<p class="announce-title">📢 公告重點（不用等跑馬燈）</p>
+<a data-announce-end="2027-07-01T00:00:00+08:00" data-announce-period="生效至2027/6/30" href="https://tpass.gov.tw/esgtms/svc/webui/news-content-detail?seq=107" target="_blank" rel="noopener"><span><b>TPASS 回饋加碼 2%</b>：完成綠色運輸服務平臺註冊＋TPASS 2.0 記名登錄，至 2027/6/30 止，點開官方公告 →</span></a>
+<a data-announce-start="2027-01-01T00:00:00+08:00" data-announce-end="2027-01-02T06:00:00+08:00" data-announce-period="生效至2027/1/2清晨6時" href="https://www.businesstoday.com.tw/article/category/183030/post/202612300077/" target="_blank" rel="noopener"><span><b>低溫特報</b>：1/1 下午到晚上局部恐不到 10 度，白天高溫約 13 至 14 度，鶯歌鳳鳴鄰居出門記得保暖（至 1/2 清晨 6 時）→</span></a>
+</div>
+<script>
+(function(){
+ var now=new Date(),box=document.getElementById("announcePoints"),any=false;
+ box.querySelectorAll("[data-announce-start],[data-announce-end]").forEach(function(el){
+  var st=el.getAttribute("data-announce-start"),en=el.getAttribute("data-announce-end");
+  if((st&&now<new Date(st))||(en&&now>=new Date(en)))el.hidden=true;else any=true;
+ });
+ if(!any)box.hidden=true;
 })();
 </script>
 <header>
@@ -387,9 +432,11 @@ function copyUrl(done){
 }
 overlay.querySelector('#favCopy').addEventListener('click',function(){trackFav('add_favorite_copy');copyUrl(function(ok){showToast(ok?'✅ 網址複製成功！貼到 Safari／Chrome／Edge 開啟後就能加入書籤／主畫面':'複製失敗，請長按下方網址手動複製');});});
 overlay.querySelector('#favShare').addEventListener('click',function(){trackFav('add_favorite_share');
- var data={title:document.title,text:document.title,url:url};
+ var shareUrl=window.ygShareUrl('home',null,'');
+ window.ygShareClick('home','home');
+ var data={title:document.title,text:document.title,url:shareUrl};
  if(navigator.share){navigator.share(data).catch(function(){});}
- else{copyUrl(function(ok){showToast(ok?'✅ 網址已複製，可以貼給朋友了':'複製失敗，請長按下方網址手動複製');});}
+ else{window.ygCopyText(shareUrl,function(ok){showToast(ok?'✅ 網址已複製，可以貼給朋友了':'複製失敗，請手動複製：'+shareUrl);});}
 });
 })();
 </script>
@@ -563,7 +610,7 @@ function card(s,extra=""){
  <div class="muted">收運日：${[["垃圾",s[9]],["回收",s[10]],["廚餘",s[11]]].map(([n,m])=>n+" "+[0,1,2,3,4,5,6].filter(d=>m>>d&1).map(d=>DAY[d]).join("")).join("・")}</div>
  <div class="g-days" aria-label="一般垃圾收運星期">${[0,1,2,3,4,5,6].map(d=>`<span class="tag${s[9]>>d&1?"":" off"}">${DAY[d]}</span>`).join("")}</div>
  <div class="g-actions"><button type="button" aria-pressed="${isFav}" aria-label="${isFav?"取消常用清運點":"加入常用清運點"}：${s[1]}" onclick="toggleFav('${s[1].replace(/'/g,"")}')">${isFav?"★已加入常用":"☆加入常用"}</button>
- <a href="https://www.google.com/maps/search/?api=1&query=${s[3]},${s[4]}" target="_blank" rel="noopener" aria-label="地圖導航到${s[1]}">地圖導航↗</a></div></div>`;
+ <a href="https://www.google.com/maps/search/?api=1&query=${s[3]},${s[4]}" target="_blank" rel="noopener" aria-label="地圖導航到${s[1]}">地圖導航↗</a><button type="button" class="share-btn" data-share-task="garbage" data-share-query-key="garbage" data-share-query-value="${esc(s[1])}" data-share-hash="garbage" data-share-item="${esc(s[1])}" aria-label="複製清運點直達連結：${esc(s[1])}">🔗 複製此點連結</button></div></div>`;
 }
 let gOnlyTonight=false,gRenderFn=null;
 function gFilter(list,now){return gOnlyTonight?list.filter(s=>gPendingTonight(s,now||tpNow())):list;}
@@ -970,7 +1017,7 @@ document.querySelector('nav.tabs button[data-target="train"]').addEventListener(
 })();
 </script><script>
 // 火車／公車／捷運／垃圾車／主要道路影像：預設收起，點按鈕才展開對應區塊（一次開一個，再點收起）
-// 直達連結：#train #train-yingge #train-fengming #bus #mrt #garbage #youbike #road
+// 直達連結：#train #train-yingge #train-fengming #bus #bus-981 #mrt #garbage #youbike #road；參數式見頁尾任務入口
 // 開啟時自動展開對應區塊並捲到該處（鳳鳴/鶯歌捲到該站卡片）；各區塊有「複製直達連結」鈕
 (function(){
  const btns=[...document.querySelectorAll("nav.tabs button[data-target]")];
@@ -1005,31 +1052,25 @@ document.querySelector('nav.tabs button[data-target="train"]').addEventListener(
  };
  fromHash(true);
  window.addEventListener("hashchange",()=>fromHash(false));
- // 複製直達連結：一律複製正式網域網址，方便貼 LINE 群組
+ // 複製直達連結：正式網域＋UTM，方便貼 LINE 群組並分辨分享來源
  const SITE="https://yingge.kdggcoupon.com/";
  document.addEventListener("click",e=>{
   const hint=e.target.closest&&e.target.closest("[data-deal-hint]");
   if(hint&&typeof gtag==="function")gtag("event","deal_hint_click",{site:location.hostname,target:hint.dataset.dealHint});
   const btn=e.target.closest&&e.target.closest(".copy-link-btn[data-copy-hash]");
   if(!btn)return;
-  const url=SITE+"#"+btn.dataset.copyHash;
+  const hash=btn.dataset.copyHash;
+  const url=window.ygShareUrl(hash,null,hash);
   const orig=btn.textContent;
+  window.ygShareClick(hash,hash);
   const done=ok=>{
-   btn.textContent=ok?"✅ 已複製，貼給鄰居吧":"複製失敗，請複製網址列";
+   btn.textContent=ok?"✅ 已複製，貼給鄰居吧":"複製失敗，請手動複製";
    btn.classList.toggle("copied",ok);
-   if(ok&&typeof gtag==="function")gtag("event","copy_deep_link",{site:location.hostname,hash:btn.dataset.copyHash});
+   if(ok&&typeof gtag==="function")gtag("event","copy_deep_link",{site:location.hostname,hash:hash});
+   if(!ok)window.prompt("複製失敗，請手動複製這個連結：",url);
    setTimeout(()=>{btn.textContent=orig;btn.classList.remove("copied");},2200);
   };
-  if(navigator.clipboard&&navigator.clipboard.writeText){
-   navigator.clipboard.writeText(url).then(()=>done(true),()=>fallback());
-  }else fallback();
-  function fallback(){
-   const ta=document.createElement("textarea");
-   ta.value=url;ta.style.position="fixed";ta.style.opacity="0";
-   document.body.appendChild(ta);ta.select();
-   let ok=false;try{ok=document.execCommand("copy");}catch(err){}
-   document.body.removeChild(ta);done(ok);
-  }
+  window.ygCopyText(url,done);
  });
 })();
 </script>
@@ -1298,6 +1339,7 @@ document.querySelector('nav.tabs button[data-target="train"]').addEventListener(
  function row(st,extra){
   return '<div class="yb-row" data-yb="'+escY(st.sno)+'"><button type="button" class="star-btn" data-fav-id="youbike:'+escY(st.sno)+'" data-fav-label="🚲 '+escY(st.name)+'" aria-label="加入我的常用：🚲 '+escY(st.name)+'" aria-pressed="false">☆</button>'
   +'<div class="info"><div class="nm">'+escY(st.name)+(st.active?"":' <span class="badge">暫停營運</span>')+'</div><div class="addr">'+escY(st.address)+(extra||"")+'</div></div>'
+  +'<button type="button" class="share-btn" data-share-task="youbike" data-share-query-key="youbike" data-share-query-value="'+escY(st.sno)+'" data-share-hash="youbike" data-share-item="'+escY(st.sno)+'" aria-label="複製 YouBike 站點直達連結：'+escY(st.name)+'" title="複製此站連結">🔗</button>'
   +'<div class="yb-num '+numCls(st.borrow)+'" title="'+(st.borrow===0?"無車可借":st.borrow<=2?"可借偏少":"")+'"><b>'+st.borrow+'</b><span>可借'+(st.borrow===0?" ⚠無車":st.borrow<=2?" ⚠偏少":"")+(st.electric?"・電輔"+st.electric:"")+'</span></div>'
   +'<div class="yb-num '+numCls(st.return)+'" title="'+(st.return===0?"無位可還":st.return<=2?"可還偏少":"")+'"><b>'+st.return+'</b><span>可還'+(st.return===0?" ⚠無位":st.return<=2?" ⚠偏少":"")+'</span></div></div>';
  }
@@ -1490,6 +1532,173 @@ const BUS_STOP_INDEX={"NewTaipei:F651":["鶯歌火車站","成功街口","高明
   hide();
   var reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   window.scrollTo({top:0,behavior:reduce?"auto":"smooth"});
+ });
+})();
+</script>
+
+<script>
+// 任務分享入口：參數／錨點開啟後自動展開對應區塊，不用再從首頁重找
+// 公車：?bus=981（可加 &stop=鳳鳴火車站）或 #bus-981；站名：?stop=鳳鳴
+// 火車：?train=fengming／yingge（可加 -north／-south）或 #train-fengming
+// 垃圾車：?garbage=鳳鳴路（路名或清運點名）；YouBike：?youbike=<站點編號或站名關鍵字>
+(function(){
+ function mkShare(task,queryKey,queryValue,hash,item,label){
+  var b=document.createElement("button");
+  b.type="button";b.className="share-btn";b.textContent="🔗";
+  b.dataset.shareTask=task;b.dataset.shareQueryKey=queryKey;b.dataset.shareQueryValue=queryValue;
+  b.dataset.shareHash=hash;b.dataset.shareItem=item;
+  b.setAttribute("aria-label",label);b.title=label;
+  return b;
+ }
+ // 每條公車路線、每個火車方向旁加複製連結鈕（複製出來就是該任務的分享網址）
+ document.querySelectorAll(".route:not(.tt)").forEach(function(box){
+  var head=box.querySelector(".route-head");if(!head)return;
+  var route=box.dataset.route||"";
+  var code=(box.querySelector(".code")||{}).textContent||route;
+  head.appendChild(mkShare("bus_"+route,"bus",route,"bus-"+route,route,"複製公車 "+code.trim()+" 直達連結"));
+ });
+ document.querySelectorAll(".route.tt").forEach(function(box){
+  var head=box.querySelector(".route-head");if(!head)return;
+  var st=box.dataset.station==="1075"?"fengming":"yingge";
+  var dir=box.dataset.dir||"";
+  var name=(st==="fengming"?"鳳鳴站":"鶯歌站")+(dir==="north"?"北上":"南下");
+  head.appendChild(mkShare("train_"+st+"_"+dir,"train",st+"-"+dir,"train-"+st+"-"+dir,st+"-"+dir,"複製"+name+"時刻表直達連結"));
+ });
+ // 路線／站點分享鈕：複製帶 UTM 的任務連結，失敗時跳出手動複製框
+ document.addEventListener("click",function(e){
+  var btn=e.target.closest&&e.target.closest("[data-share-task]");
+  if(!btn)return;
+  var query={};query[btn.dataset.shareQueryKey]=btn.dataset.shareQueryValue;
+  var url=window.ygShareUrl(btn.dataset.shareTask,query,btn.dataset.shareHash);
+  window.ygShareClick(btn.dataset.shareTask,btn.dataset.shareItem);
+  var orig=btn.textContent;
+  window.ygCopyText(url,function(ok){
+   btn.textContent=ok?"✅":"🔗";
+   if(!ok)window.prompt("複製失敗，請手動複製這個連結：",url);
+   setTimeout(function(){btn.textContent=orig;},2200);
+  });
+ });
+ function openPanel(id){
+  document.querySelectorAll("nav.tabs button[data-target]").forEach(function(b){
+   var open=b.dataset.target===id;
+   b.setAttribute("aria-expanded",open?"true":"false");
+   var panel=document.getElementById(b.dataset.target);
+   if(panel)panel.hidden=!open;
+  });
+  if(id==="youbike"&&typeof window.loadYouBike==="function")window.loadYouBike();
+  if(id==="train"&&typeof loadMorningTrains==="function")setTimeout(loadMorningTrains,80);
+ }
+ function scrollTo(el,initial){
+  if(el)setTimeout(function(){el.scrollIntoView({behavior:initial?"auto":"smooth",block:"start"});},80);
+ }
+ function openRoute(box,initial){
+  if(!box)return;
+  scrollTo(box,initial);
+  if(!box.classList.contains("open")){
+   var t=box.querySelector(".route-toggle")||box.querySelector("button");
+   if(t)setTimeout(function(){t.click();},initial?120:250);
+  }
+ }
+ function fillSearch(id,value){
+  var input=document.getElementById(id);
+  if(!input)return null;
+  input.value=value;
+  input.dispatchEvent(new Event("input",{bubbles:true}));
+  return input;
+ }
+ function apply(initial){
+  var params=new URLSearchParams(location.search);
+  var hash="";
+  try{hash=decodeURIComponent(location.hash.slice(1));}catch(e){hash=location.hash.slice(1);}
+  var bus=params.get("bus"),stop=params.get("stop")||params.get("bus_stop")||params.get("bus-stop");
+  var train=params.get("train")||params.get("station");
+  var garbage=params.get("garbage");
+  var youbike=params.get("youbike")||params.get("yb");
+  var task=params.get("task");
+  if(!bus&&hash.indexOf("bus-")===0){
+   var rest=hash.slice(4);
+   if(rest.indexOf("stop-")===0)stop=stop||rest.slice(5);else bus=rest;
+  }
+  if(!garbage&&hash.indexOf("garbage-")===0)garbage=hash.slice(8);
+  if(!youbike&&hash.indexOf("youbike-")===0)youbike=hash.slice(8);
+  if(!train&&/^train-(fengming|yingge)-(north|south)$/.test(hash))train=hash.slice(6);
+  if(task&&!bus&&!train&&!garbage&&!youbike&&!stop){
+   var t=task.replace(/_/g,"-");
+   if(t.indexOf("bus-")===0)bus=t.slice(4);
+   else if(t.indexOf("train-")===0)train=t.slice(6);
+   else if(t.indexOf("garbage-")===0)garbage=t.slice(8);
+   else if(t.indexOf("youbike-")===0)youbike=t.slice(8);
+   else if(["train","bus","mrt","garbage","youbike","road"].indexOf(t)>=0){openPanel(t);scrollTo(document.getElementById(t),initial);return;}
+  }
+  if(bus){
+   openPanel("bus");
+   var want=String(bus).trim().toLowerCase();
+   var box=[].slice.call(document.querySelectorAll(".route:not(.tt)")).find(function(b){
+    var code=((b.querySelector(".code")||{}).textContent||"").trim().toLowerCase();
+    return (b.dataset.route||"").toLowerCase()===want||code===want;
+   });
+   if(box){
+    if(stop)box.dataset.pendingStop=stop;
+    openRoute(box,initial);
+    if(stop&&box.classList.contains("open")){
+     var li=[].slice.call(box.querySelectorAll("ol.stops li")).find(function(x){return x.textContent.indexOf(stop)>=0;});
+     if(li){li.classList.add("hl");scrollTo(li,initial);}
+    }
+   }else{
+    // 查不到這條路線：直接顯示搜尋結果區的「查不到」提示，不讓人對著首頁猜
+    fillSearch("busKw",bus);
+    scrollTo(document.getElementById("busSearchResults"),initial);
+   }
+   return;
+  }
+  if(stop){
+   openPanel("bus");
+   fillSearch("busKw",stop);
+   scrollTo(document.getElementById("busSearchResults"),initial);
+   return;
+  }
+  if(train){
+   openPanel("train");
+   var v=String(train).trim().toLowerCase();
+   var dir=v.indexOf("north")>=0||v.indexOf("北上")>=0?"north":(v.indexOf("south")>=0||v.indexOf("南下")>=0?"south":"");
+   var isFeng=v.indexOf("fengming")>=0||v.indexOf("鳳鳴")>=0||v.indexOf("1075")>=0;
+   var isYing=v.indexOf("yingge")>=0||v.indexOf("鶯歌")>=0||v.indexOf("1070")>=0;
+   if(dir&&(isFeng||isYing)){
+    var tt=document.querySelector('.route.tt[data-station="'+(isFeng?"1075":"1070")+'"][data-dir="'+dir+'"]');
+    openRoute(tt,initial);
+   }else{
+    scrollTo(document.getElementById(isFeng?"fengmingCard":isYing?"yinggeCard":"train"),initial);
+   }
+   return;
+  }
+  if(garbage){
+   openPanel("garbage");
+   var tries=0;
+   (function waitStops(){
+    if((typeof STOPS!=="undefined"&&STOPS.length)||tries++>20){
+     fillSearch("kw",garbage);
+     scrollTo(document.getElementById("gResults"),initial);
+    }else setTimeout(waitStops,400);
+   })();
+   return;
+  }
+  if(youbike){
+   openPanel("youbike");
+   if(/^\d{5,}$/.test(String(youbike).trim())){
+    if(typeof window.loadYouBike==="function")window.loadYouBike(String(youbike).trim());
+   }else if(typeof window.loadYouBike==="function"){
+    Promise.resolve(window.loadYouBike()).then(function(){
+     fillSearch("ybKw",youbike);
+     scrollTo(document.getElementById("ybResults"),initial);
+    });
+   }
+   return;
+  }
+ }
+ apply(true);
+ window.addEventListener("hashchange",function(){
+  var h=location.hash;
+  if(/^#(bus|garbage|youbike)-/.test(h)||/^#train-(fengming|yingge)-(north|south)$/.test(h))apply(false);
  });
 })();
 </script>
