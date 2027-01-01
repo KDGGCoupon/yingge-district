@@ -317,6 +317,27 @@ table.train td:last-child{white-space:normal}
 .seo-summary p,.seo-summary li{font-size:15px;line-height:1.65}
 .seo-summary ul{margin:4px 0 8px;padding-left:20px}
 .seo-summary a{color:#146c2e;font-weight:700}
+
+/* 首屏交通優先：出發站大按鈕＋下一班摘要；公告與書籤移到頁面下方 */
+.station-picker{background:#fff;border:2px solid #1a7f4b;border-radius:14px;padding:12px;margin:2px 0 10px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.station-picker h2{font-size:17px;margin:0 0 8px;color:#146c2e}
+.station-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.station-btns button{min-height:56px;border:2px solid #1a7f4b;background:#fff;color:#146c2e;border-radius:12px;font-size:17px;font-weight:900;cursor:pointer;padding:10px 6px;line-height:1.35}
+.station-btns button[aria-pressed="true"]{background:#1a7f4b;color:#fff}
+.station-picker .picker-foot{display:flex;align-items:center;gap:8px;margin-top:8px}
+.station-picker .picker-status{flex:1;min-width:0;font-size:13px;color:#667;line-height:1.5}
+#stationClear{min-height:44px;background:#fff;border:1.5px solid #999;color:#555;border-radius:999px;padding:8px 14px;font-size:14px;font-weight:800;cursor:pointer;white-space:nowrap}
+#stationClear[hidden]{display:none}
+.next-summary{background:#e8f5ee;border:1.5px solid #1a7f4b;border-radius:14px;padding:12px 14px;margin:0 0 10px}
+.next-summary h2{font-size:17px;margin:0 0 6px;color:#146c2e}
+.next-summary .ns-station{font-weight:900;color:#146c2e;margin-top:6px}
+.next-summary .ns-row{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:16px;line-height:1.6}
+.next-summary .ns-row b{font-size:18px}
+.next-summary .ns-soon{color:#c8102e;font-weight:900}
+.next-summary button{min-height:44px;background:#fff;border:1.5px solid #1a7f4b;color:#146c2e;border-radius:999px;padding:8px 16px;font-weight:800;cursor:pointer;margin-top:8px}
+.below-fold{margin:14px 0 4px}
+.below-fold .announce-points{border:1.5px solid #e6c65c;border-radius:14px;margin-bottom:10px}
+.announce-points a.announce-one-line span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style><noscript><style>section.panel[hidden]{display:block}</style></noscript><!-- Google tag (gtag.js) - 共用 KDGG 評估 ID，以 hostname 區分站別 -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-X91MT5QYYF"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-X91MT5QYYF');</script>
@@ -369,27 +390,17 @@ if(new Date()>=new Date("2027-01-01T08:00:00+08:00"))document.getElementById("ne
 </script>
 <!-- 低溫特報跑馬燈：2027/1/2 上午6時後自動消失 -->
 <a class="marquee" id="coldMarquee" data-announce-start="2027-01-01T00:00:00+08:00" data-announce-end="2027-01-02T06:00:00+08:00" data-announce-period="生效至2027/1/2清晨6時" href="https://www.businesstoday.com.tw/article/category/183030/post/202612300077/" target="_blank" rel="noopener" aria-label="新北市元旦低溫特報，點開看詳情" style="background:#0d47a1;color:#fff;border-bottom-color:#082f6b">
-<span class="marquee-track" style="animation-duration:24s"><span class="marquee-text">🥶 新北市低溫特報（1/1）！1/1下午到晚上局部恐不到 10 度，北部白天高溫約 13 至 14 度，鶯歌鳳鳴鄰居出門記得保暖（生效至1/2清晨6時）→</span><span class="marquee-text" aria-hidden="true">🥶 新北市低溫特報（1/1）！1/1下午到晚上局部恐不到 10 度，北部白天高溫約 13 至 14 度，鶯歌鳳鳴鄰居出門記得保暖（生效至1/2清晨6時）→</span></span>
+<span class="marquee-track" style="animation-duration:24s"><span class="marquee-text">🥶 低溫特報：今晨 6 時前局部恐不到 10 度，鶯歌鳳鳴鄰居出門記得保暖 →</span><span class="marquee-text" aria-hidden="true">🥶 低溫特報：今晨 6 時前局部恐不到 10 度，鶯歌鳳鳴鄰居出門記得保暖 →</span></span>
 </a>
 <script>
 (function(){
-if(new Date()>=new Date("2027-01-02T06:00:00+08:00"))document.getElementById("coldMarquee").hidden=true;
-})();
-</script>
-<!-- 公告重點靜態行：與上方跑馬燈同一則公告，手機直接讀重點；到期自動隱藏（低溫至2027/1/2清晨6時） -->
-<div class="announce-points" id="announcePoints" aria-label="公告重點">
-<p class="announce-title">📢 公告重點（不用等跑馬燈）</p>
-<a data-announce-end="2027-07-01T00:00:00+08:00" data-announce-period="生效至2027/6/30" href="https://tpass.gov.tw/esgtms/svc/webui/news-content-detail?seq=107" target="_blank" rel="noopener"><span><b>TPASS 回饋加碼 2%</b>：完成綠色運輸服務平臺註冊＋TPASS 2.0 記名登錄，至 2027/6/30 止，<span class="nowrap">點開官方公告 →</span></span></a>
-<a data-announce-start="2027-01-01T00:00:00+08:00" data-announce-end="2027-01-02T06:00:00+08:00" data-announce-period="生效至2027/1/2清晨6時" href="https://www.businesstoday.com.tw/article/category/183030/post/202612300077/" target="_blank" rel="noopener"><span><b>低溫特報</b>：1/1 下午到晚上局部恐不到 10 度，白天高溫約 13 至 14 度，鶯歌鳳鳴鄰居出門記得保暖<span class="nowrap">（至 1/2 清晨 6 時）→</span></span></a>
-</div>
-<script>
-(function(){
- var now=new Date(),box=document.getElementById("announcePoints"),any=false;
- box.querySelectorAll("[data-announce-start],[data-announce-end]").forEach(function(el){
-  var st=el.getAttribute("data-announce-start"),en=el.getAttribute("data-announce-end");
-  if((st&&now<new Date(st))||(en&&now>=new Date(en)))el.hidden=true;else any=true;
- });
- if(!any)box.hidden=true;
+var now=new Date(),el=document.getElementById("coldMarquee");
+if(now>=new Date("2027-01-02T06:00:00+08:00")){el.hidden=true;return;}
+// 相對時間：1/1 白天講「今天下午到晚上…到明晨6時」，跨午夜後改「今晨6時前」，到期自動隱藏
+var txt=now<new Date("2027-01-02T00:00:00+08:00")
+ ?"🥶 低溫特報：今天下午到晚上局部恐不到 10 度，白天高溫約 13 至 14 度，鶯歌鳳鳴鄰居出門記得保暖（到明晨 6 時）→"
+ :"🥶 低溫特報：今晨 6 時前局部恐不到 10 度，鶯歌鳳鳴鄰居出門記得保暖 →";
+el.querySelectorAll(".marquee-text").forEach(function(t){t.textContent=txt;});
 })();
 </script>
 <header>
@@ -400,75 +411,24 @@ if(new Date()>=new Date("2027-01-02T06:00:00+08:00"))document.getElementById("co
 <a href="https://psk.kdggcoupon.com">🍕 必勝客優惠 PSK</a>
 <a href="https://deals.kdggcoupon.com">🎁 其他優惠總整理</a>
 
-<p class="fav-wrap" style="margin:8px 0 2px;text-align:center"><button type="button" id="favBtn" aria-label="將本站加入瀏覽器書籤或手機主畫面" style="background:#ffd400;color:#5b4300;border:2px solid #e6b800;border-radius:999px;padding:8px 20px;font-size:16px;font-weight:800;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.25)">❤️ 將本站加入書籤／主畫面</button></p>
-<script>
-(function(){
-var deferred=null;
-window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e;});
-var btn=document.getElementById('favBtn'); if(!btn) return;
-var ua=navigator.userAgent||'';
-var isLine=/Line\//i.test(ua), isIOS=/iPhone|iPad|iPod/.test(ua), isAndroid=/Android/.test(ua);
-var url=location.href.split('?')[0].split('#')[0];
-var overlay=document.createElement('div');
-overlay.id='favOverlay'; overlay.setAttribute('role','dialog'); overlay.setAttribute('aria-modal','true'); overlay.setAttribute('aria-label','將本站加入瀏覽器書籤或手機主畫面');
-overlay.style.cssText='display:none;position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.55);padding:18px;box-sizing:border-box;align-items:center;justify-content:center;font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif';
-var steps='';
-function step(n,icon,text){return '<div style="display:flex;gap:12px;align-items:flex-start;text-align:left;margin:12px 0"><span style="flex:0 0 34px;width:34px;height:34px;border-radius:50%;background:#ffd400;color:#5b4300;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:17px">'+n+'</span><div style="font-size:17px;line-height:1.55;color:#222"><span style="font-size:22px;margin-right:6px">'+icon+'</span>'+text+'</div></div>';}
-var note='';
-if(isLine){
- note='你正在用 <b>LINE 瀏覽器</b>，裡面不能直接加到主畫面，先用外部瀏覽器開啟：';
- steps=step(1,'⋯','點右上角「<b>⋯</b>」')+step(2,'🌐','選「<b>用預設瀏覽器開啟</b>」')+step(3,'❤️','開啟後再點「<b>將本站加入書籤／主畫面</b>」，照步驟加到主畫面');
-}else if(isIOS){
- note='用 <b>Safari</b> 開啟時，照下面加到主畫面：';
- steps=step(1,'⬆️','點下方「<b>分享</b>」按鈕（方框加箭頭）')+step(2,'➕','往下滑選「<b>加入主畫面</b>」')+step(3,'✅','點右上「<b>新增</b>」，桌面就會出現圖示');
-}else if(isAndroid){
- note='照下面把本站加到手機主畫面：';
- steps=step(1,'⋮','點瀏覽器右上「<b>⋮</b>」選單')+step(2,'📱','選「<b>安裝並建立捷徑</b>」或「<b>加到主畫面</b>」')+step(3,'✅','點「<b>新增／安裝</b>」，桌面就會出現圖示');
-}else{
- note='照下面把本站加入書籤：';
- steps=step(1,'⭐','點網址列右邊的「<b>星星</b>」圖示')+step(2,'🔖','確認名稱後點「<b>完成／儲存</b>」')+step(3,'❤️','之後從書籤列就能快速打開');
-}
-overlay.innerHTML='<div style="background:#fff;border-radius:22px;max-width:430px;width:100%;max-height:92vh;overflow:auto;padding:22px 20px 18px;box-sizing:border-box;box-shadow:0 12px 40px rgba(0,0,0,.35);text-align:center;position:relative">'
-+'<button type="button" id="favClose" aria-label="關閉" style="position:absolute;top:10px;right:12px;border:0;background:#f1f1f1;width:38px;height:38px;border-radius:50%;font-size:20px;cursor:pointer;color:#333">✕</button>'
-+'<div style="font-size:42px;line-height:1">❤️</div><h2 style="margin:8px 0 6px;font-size:24px;color:#222">將本站加入書籤／主畫面</h2><p style="margin:0 0 6px;font-size:14px;color:#666">這是瀏覽器書籤／手機主畫面捷徑，和站內的「我的常用站點／路線」不一樣。</p>'
-+'<p style="margin:0 0 6px;font-size:16px;line-height:1.6;color:#444">'+note+'</p>'
-+steps
-+'<button type="button" id="favInstall" style="display:none;width:100%;background:#ffd400;color:#5b4300;border:2px solid #e6b800;border-radius:999px;padding:13px;font-size:17px;font-weight:900;cursor:pointer;margin:8px 0 4px">🚀 立即安裝捷徑</button>'
-+'<div style="display:flex;gap:10px;margin-top:12px"><button type="button" id="favCopy" style="flex:1;background:#fff;color:#5b4300;border:2px solid #e6b800;border-radius:999px;padding:12px 6px;font-size:16px;font-weight:900;cursor:pointer">📋 複製網址</button><button type="button" id="favShare" style="flex:1;background:#fff;color:#5b4300;border:2px solid #e6b800;border-radius:999px;padding:12px 6px;font-size:16px;font-weight:900;cursor:pointer">🔗 分享</button></div>'
-+'<div id="favToast" style="display:none;margin-top:12px;background:#e8f5ee;color:#146c2e;border-radius:12px;padding:10px;font-size:15px;font-weight:800;line-height:1.5"></div>'
-+'<p style="margin:12px 0 0;font-size:13px;color:#888;word-break:break-all">'+url+'</p></div>';
-document.body.appendChild(overlay);
-var toast=overlay.querySelector('#favToast');
-function showToast(t){toast.style.display='block';toast.textContent=t;}
-function trackFav(n){if(typeof gtag==='function')gtag('event',n,{site:location.hostname});}
-function open(){trackFav('add_favorite_click');overlay.style.display='flex';toast.style.display='none';var ib=overlay.querySelector('#favInstall');ib.style.display=deferred?'block':'none';}
-function close(){overlay.style.display='none';}
-btn.addEventListener('click',open);
-overlay.querySelector('#favClose').addEventListener('click',close);
-overlay.addEventListener('click',function(e){if(e.target===overlay)close();});
-document.addEventListener('keydown',function(e){if(e.key==='Escape')close();});
-overlay.querySelector('#favInstall').addEventListener('click',function(){trackFav('add_favorite_install');if(deferred){deferred.prompt();deferred=null;close();}});
-function copyUrl(done){
- if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(url).then(function(){done(true);},function(){fallback();});}
- else fallback();
- function fallback(){var ta=document.createElement('textarea');ta.value=url;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();var ok=false;try{ok=document.execCommand('copy');}catch(e){}document.body.removeChild(ta);done(ok);}
-}
-overlay.querySelector('#favCopy').addEventListener('click',function(){trackFav('add_favorite_copy');copyUrl(function(ok){showToast(ok?'✅ 網址複製成功！貼到 Safari／Chrome／Edge 開啟後就能加入書籤／主畫面':'複製失敗，請長按下方網址手動複製');});});
-overlay.querySelector('#favShare').addEventListener('click',function(){trackFav('add_favorite_share');
- var shareUrl=window.ygShareUrl('home',null,'');
- window.ygShareClick('home','home');
- var data={title:document.title,text:document.title,url:shareUrl};
- if(navigator.share){navigator.share(data).catch(function(){});}
- else{window.ygCopyText(shareUrl,function(ok){showToast(ok?'✅ 網址已複製，可以貼給朋友了':'複製失敗，請手動複製：'+shareUrl);});}
-});
-})();
-</script>
 </div></header>
 <main>
+<div class="station-picker" aria-label="選擇出發站">
+<h2>🧭 你從哪一站出發？</h2>
+<div class="station-btns">
+<button type="button" data-home-station="fengming" aria-pressed="false">🚉 我從鳳鳴站出發</button>
+<button type="button" data-home-station="yingge" aria-pressed="false">🚉 我從鶯歌站出發</button>
+</div>
+<div class="picker-foot"><span class="picker-status" id="stationStatus">選一站，只看那站的火車、公車、YouBike，下次打開自動套用。</span><button type="button" id="stationClear" hidden>✕ 清除選擇</button></div>
+</div>
+<div class="next-summary" aria-live="polite">
+<h2>🚆 下一班火車</h2>
+<div id="nextSummaryBody"><p class="muted" style="margin:4px 0">查詢下一班中…</p></div>
+</div>
 <nav class="tabs" aria-label="交通查詢">
-<button type="button" data-target="train" aria-expanded="false" aria-controls="train">🚆 火車</button><button type="button" data-target="bus" aria-expanded="false" aria-controls="bus">🚌 公車</button><button type="button" data-target="mrt" aria-expanded="false" aria-controls="mrt">🚇 捷運</button><button type="button" data-target="garbage" aria-expanded="false" aria-controls="garbage">🚛 垃圾車</button><button type="button" class="tab-half" data-target="youbike" aria-expanded="false" aria-controls="youbike">🚲 YouBike</button><button type="button" class="tab-half" data-target="road" aria-expanded="false" aria-controls="road">📹 主要道路影像</button>
+<button type="button" data-target="train" aria-expanded="true" aria-controls="train">🚆 火車</button><button type="button" data-target="bus" aria-expanded="false" aria-controls="bus">🚌 公車</button><button type="button" data-target="mrt" aria-expanded="false" aria-controls="mrt">🚇 捷運</button><button type="button" data-target="garbage" aria-expanded="false" aria-controls="garbage">🚛 垃圾車</button><button type="button" class="tab-half" data-target="youbike" aria-expanded="false" aria-controls="youbike">🚲 YouBike</button><button type="button" class="tab-half" data-target="road" aria-expanded="false" aria-controls="road">📹 主要道路影像</button>
 </nav>
-<p class="tabs-note">👇 點上面按鈕才會展開使用，沒點開就不會顯示；再點一次可收起。</p>
+<p class="tabs-note">👇 火車已先展開；點其他按鈕切換，再點一次可收起。</p>
 <div class="myfav" id="myFavWrap"><button type="button" id="myFavBtn" aria-expanded="false" aria-controls="myFavPanel"><span>⭐ 我的常用站點／路線 <span id="myFavCount"></span></span><span id="myFavChev">點開 ▾</span></button><div class="myfav-panel" id="myFavPanel" hidden></div></div>
 
 <details class="seo-summary" id="serviceSummary">
@@ -508,7 +468,7 @@ overlay.querySelector('#favShare').addEventListener('click',function(){trackFav(
 <li>主要道路影像：新北市政府交通局市區道路即時影像，經<a href="https://e.ntpc.gov.tw/layer-info/around" target="_blank" rel="noopener">新北災訊E點通</a>提供，影像以官方即時畫面為準。</li>
 </ul>
 </details>
-<section id="train" class="panel" hidden><div class="panel-head"><h2>🚆 火車（台鐵）</h2><button type="button" class="copy-link-btn" data-copy-hash="train" aria-label="複製火車直達連結">🔗 複製直達連結</button></div>
+<section id="train" class="panel"><div class="panel-head"><h2>🚆 火車（台鐵）</h2><button type="button" class="copy-link-btn" data-copy-hash="train" aria-label="複製火車直達連結">🔗 複製直達連結</button></div>
 <div class="card" id="yinggeCard"><b>鶯歌站</b>（文化路68-1號）<br><span class="muted">區間車為主，首班南下05:24／北上05:39</span>
 <div class="last-train">🌙 末班車：北上 <b>23:27</b> 區間快1048（往七堵）・南下 <b>23:58</b> 區間1287（往中壢）</div><button type="button" class="copy-link-btn" data-copy-hash="train-yingge" aria-label="複製鶯歌站火車直達連結">🔗 複製鶯歌站直達連結</button></div>
 <div class="card" id="fengmingCard"><b>鳳鳴站</b><br><span class="muted">鶯歌南下一站，鳳鳴地區通勤用；首班南下05:30／北上05:33</span>
@@ -603,6 +563,90 @@ overlay.querySelector('#favShare').addEventListener('click',function(){trackFav(
 <a class="btn" href="https://e.ntpc.gov.tw/layer-info/around" target="_blank" rel="noopener">看全部主要道路影像（新北災訊E點通）↗</a>
 <p class="muted">影像來源：新北市政府交通局，經新北災訊E點通市區道路即時影像；影像與路況以官方即時資料為準，設備維護時可能暫時無畫面。開車時請勿操作手機。</p>
 </section>
+<div class="below-fold">
+<!-- 公告重點靜態行：與上方跑馬燈同一則公告，手機直接讀重點；到期自動隱藏（低溫至2027/1/2清晨6時） -->
+<div class="announce-points" id="announcePoints" aria-label="公告重點">
+<p class="announce-title">📢 公告重點</p>
+<a class="announce-one-line" data-announce-end="2027-07-01T00:00:00+08:00" data-announce-period="生效至2027/6/30" href="https://tpass.gov.tw/esgtms/svc/webui/news-content-detail?seq=107" target="_blank" rel="noopener"><span><b>TPASS 回饋加碼 2%</b>（至 2027/6/30）點開官方公告 →</span></a>
+<a data-announce-start="2027-01-01T00:00:00+08:00" data-announce-end="2027-01-02T06:00:00+08:00" data-announce-period="生效至2027/1/2清晨6時" href="https://www.businesstoday.com.tw/article/category/183030/post/202612300077/" target="_blank" rel="noopener"><span id="coldAnnounceText"><b>低溫特報</b>：今晨 6 時前局部恐不到 10 度，鶯歌鳳鳴鄰居出門記得保暖 →</span></a>
+</div>
+<script>
+(function(){
+ var now=new Date(),box=document.getElementById("announcePoints"),any=false;
+ box.querySelectorAll("[data-announce-start],[data-announce-end]").forEach(function(el){
+  var st=el.getAttribute("data-announce-start"),en=el.getAttribute("data-announce-end");
+  if((st&&now<new Date(st))||(en&&now>=new Date(en)))el.hidden=true;else any=true;
+ });
+ if(!any)box.hidden=true;
+ var cold=document.getElementById("coldAnnounceText");
+ if(cold&&now<new Date("2027-01-02T00:00:00+08:00"))
+  cold.innerHTML="<b>低溫特報</b>：今天下午到晚上局部恐不到 10 度，白天高溫約 13 至 14 度，鶯歌鳳鳴鄰居出門記得保暖（到明晨 6 時）→";
+})();
+</script>
+<p class="fav-wrap" style="margin:8px 0 2px;text-align:center"><button type="button" id="favBtn" aria-label="將本站加入瀏覽器書籤或手機主畫面" style="background:#ffd400;color:#5b4300;border:2px solid #e6b800;border-radius:999px;padding:8px 20px;font-size:16px;font-weight:800;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.25)">❤️ 將本站加入書籤／主畫面</button></p>
+<script>
+(function(){
+var deferred=null;
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e;});
+var btn=document.getElementById('favBtn'); if(!btn) return;
+var ua=navigator.userAgent||'';
+var isLine=/Line\//i.test(ua), isIOS=/iPhone|iPad|iPod/.test(ua), isAndroid=/Android/.test(ua);
+var url=location.href.split('?')[0].split('#')[0];
+var overlay=document.createElement('div');
+overlay.id='favOverlay'; overlay.setAttribute('role','dialog'); overlay.setAttribute('aria-modal','true'); overlay.setAttribute('aria-label','將本站加入瀏覽器書籤或手機主畫面');
+overlay.style.cssText='display:none;position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.55);padding:18px;box-sizing:border-box;align-items:center;justify-content:center;font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif';
+var steps='';
+function step(n,icon,text){return '<div style="display:flex;gap:12px;align-items:flex-start;text-align:left;margin:12px 0"><span style="flex:0 0 34px;width:34px;height:34px;border-radius:50%;background:#ffd400;color:#5b4300;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:17px">'+n+'</span><div style="font-size:17px;line-height:1.55;color:#222"><span style="font-size:22px;margin-right:6px">'+icon+'</span>'+text+'</div></div>';}
+var note='';
+if(isLine){
+ note='你正在用 <b>LINE 瀏覽器</b>，裡面不能直接加到主畫面，先用外部瀏覽器開啟：';
+ steps=step(1,'⋯','點右上角「<b>⋯</b>」')+step(2,'🌐','選「<b>用預設瀏覽器開啟</b>」')+step(3,'❤️','開啟後再點「<b>將本站加入書籤／主畫面</b>」，照步驟加到主畫面');
+}else if(isIOS){
+ note='用 <b>Safari</b> 開啟時，照下面加到主畫面：';
+ steps=step(1,'⬆️','點下方「<b>分享</b>」按鈕（方框加箭頭）')+step(2,'➕','往下滑選「<b>加入主畫面</b>」')+step(3,'✅','點右上「<b>新增</b>」，桌面就會出現圖示');
+}else if(isAndroid){
+ note='照下面把本站加到手機主畫面：';
+ steps=step(1,'⋮','點瀏覽器右上「<b>⋮</b>」選單')+step(2,'📱','選「<b>安裝並建立捷徑</b>」或「<b>加到主畫面</b>」')+step(3,'✅','點「<b>新增／安裝</b>」，桌面就會出現圖示');
+}else{
+ note='照下面把本站加入書籤：';
+ steps=step(1,'⭐','點網址列右邊的「<b>星星</b>」圖示')+step(2,'🔖','確認名稱後點「<b>完成／儲存</b>」')+step(3,'❤️','之後從書籤列就能快速打開');
+}
+overlay.innerHTML='<div style="background:#fff;border-radius:22px;max-width:430px;width:100%;max-height:92vh;overflow:auto;padding:22px 20px 18px;box-sizing:border-box;box-shadow:0 12px 40px rgba(0,0,0,.35);text-align:center;position:relative">'
++'<button type="button" id="favClose" aria-label="關閉" style="position:absolute;top:10px;right:12px;border:0;background:#f1f1f1;width:38px;height:38px;border-radius:50%;font-size:20px;cursor:pointer;color:#333">✕</button>'
++'<div style="font-size:42px;line-height:1">❤️</div><h2 style="margin:8px 0 6px;font-size:24px;color:#222">將本站加入書籤／主畫面</h2><p style="margin:0 0 6px;font-size:14px;color:#666">這是瀏覽器書籤／手機主畫面捷徑，和站內的「我的常用站點／路線」不一樣。</p>'
++'<p style="margin:0 0 6px;font-size:16px;line-height:1.6;color:#444">'+note+'</p>'
++steps
++'<button type="button" id="favInstall" style="display:none;width:100%;background:#ffd400;color:#5b4300;border:2px solid #e6b800;border-radius:999px;padding:13px;font-size:17px;font-weight:900;cursor:pointer;margin:8px 0 4px">🚀 立即安裝捷徑</button>'
++'<div style="display:flex;gap:10px;margin-top:12px"><button type="button" id="favCopy" style="flex:1;background:#fff;color:#5b4300;border:2px solid #e6b800;border-radius:999px;padding:12px 6px;font-size:16px;font-weight:900;cursor:pointer">📋 複製網址</button><button type="button" id="favShare" style="flex:1;background:#fff;color:#5b4300;border:2px solid #e6b800;border-radius:999px;padding:12px 6px;font-size:16px;font-weight:900;cursor:pointer">🔗 分享</button></div>'
++'<div id="favToast" style="display:none;margin-top:12px;background:#e8f5ee;color:#146c2e;border-radius:12px;padding:10px;font-size:15px;font-weight:800;line-height:1.5"></div>'
++'<p style="margin:12px 0 0;font-size:13px;color:#888;word-break:break-all">'+url+'</p></div>';
+document.body.appendChild(overlay);
+var toast=overlay.querySelector('#favToast');
+function showToast(t){toast.style.display='block';toast.textContent=t;}
+function trackFav(n){if(typeof gtag==='function')gtag('event',n,{site:location.hostname});}
+function open(){trackFav('add_favorite_click');overlay.style.display='flex';toast.style.display='none';var ib=overlay.querySelector('#favInstall');ib.style.display=deferred?'block':'none';}
+function close(){overlay.style.display='none';}
+btn.addEventListener('click',open);
+overlay.querySelector('#favClose').addEventListener('click',close);
+overlay.addEventListener('click',function(e){if(e.target===overlay)close();});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')close();});
+overlay.querySelector('#favInstall').addEventListener('click',function(){trackFav('add_favorite_install');if(deferred){deferred.prompt();deferred=null;close();}});
+function copyUrl(done){
+ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(url).then(function(){done(true);},function(){fallback();});}
+ else fallback();
+ function fallback(){var ta=document.createElement('textarea');ta.value=url;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();var ok=false;try{ok=document.execCommand('copy');}catch(e){}document.body.removeChild(ta);done(ok);}
+}
+overlay.querySelector('#favCopy').addEventListener('click',function(){trackFav('add_favorite_copy');copyUrl(function(ok){showToast(ok?'✅ 網址複製成功！貼到 Safari／Chrome／Edge 開啟後就能加入書籤／主畫面':'複製失敗，請長按下方網址手動複製');});});
+overlay.querySelector('#favShare').addEventListener('click',function(){trackFav('add_favorite_share');
+ var shareUrl=window.ygShareUrl('home',null,'');
+ window.ygShareClick('home','home');
+ var data={title:document.title,text:document.title,url:shareUrl};
+ if(navigator.share){navigator.share(data).catch(function(){});}
+ else{window.ygCopyText(shareUrl,function(ok){showToast(ok?'✅ 網址已複製，可以貼給朋友了':'複製失敗，請手動複製：'+shareUrl);});}
+});
+})();
+</script>
+</div>
 </main>
 <footer>鶯歌鳳鳴交通生活圈 Yingge Fengming・在地鄰居生活查詢<br>
 資料來源：新北市環保局開放資料、鶯歌區公所、新北捷運、台鐵、新北市交通局（YouBike）、新北災訊E點通。班次與時間以各官方公告為準。<br>
@@ -1174,7 +1218,13 @@ document.querySelector('nav.tabs button[data-target="train"]').addEventListener(
  const fromHash=(initial)=>{
   const key=decodeURIComponent(location.hash.slice(1));
   const hit=ALIAS[key]||(btns.some(b=>b.dataset.target===key)?{panel:key}:null);
-  if(!hit)return;
+  if(!hit){
+   // 沒有指定區塊時預設展開火車（帶任務參數的分享連結交給頁尾入口處理，不搶）
+   const q=new URLSearchParams(location.search);
+   if(!["bus","stop","bus_stop","bus-stop","train","station","garbage","youbike","yb","task"].some(k=>q.get(k)))
+    setOpen("train",false);
+   return;
+  }
   setOpen(hit.panel,false);
   if(hit.panel==="youbike"&&typeof window.loadYouBike==="function")window.loadYouBike();
   const target=document.getElementById(hit.focus||hit.panel);
@@ -1458,8 +1508,9 @@ document.querySelector('nav.tabs button[data-target="train"]').addEventListener(
 (function(){
  let STATIONS=null,loading=false;
  const HUBS=[
-  {title:"🚉 鳳鳴車站周圍",ref:"鳳鳴站",lat:24.97227,lng:121.33674,n:6},
-  {title:"🚇 鶯桃福德捷運站周圍",ref:"鶯桃福德捷運站",lat:24.96704,lng:121.33044,n:6},
+  {title:"🚉 鳳鳴車站周圍",ref:"鳳鳴站",lat:24.97227,lng:121.33674,n:6,station:"fengming"},
+  {title:"🚇 鶯桃福德捷運站周圍",ref:"鶯桃福德捷運站",lat:24.96704,lng:121.33044,n:6,station:"fengming"},
+  {title:"🚉 鶯歌車站周圍",ref:"鶯歌站",lat:24.95536,lng:121.35697,n:6,station:"yingge"},
  ];
  const fmtDist=d=>d<1?Math.round(d*1000)+"公尺":d.toFixed(1)+"公里";
  const escY=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -1492,17 +1543,19 @@ document.querySelector('nav.tabs button[data-target="train"]').addEventListener(
  function renderDefault(){
   if(!STATIONS)return;
   const used=new Set();let html="";
-  HUBS.forEach(h=>{
+  let home="";try{home=localStorage.getItem("yinggeHomeStationV1")||"";}catch(e){}
+  HUBS.filter(h=>!home||h.station===home).forEach(h=>{
    const near=STATIONS.map(st=>[distY(h.lat,h.lng,st.lat,st.lng),st]).sort((a,b)=>a[0]-b[0]).slice(0,h.n);
    html+='<h3 class="grp">'+h.title+'</h3>'+near.map(([d,st])=>{used.add(st.sno);return row(st,"・距"+h.ref+"約"+fmtDist(d))}).join("");
   });
   // 鳳鳴里/鳳福里/鳳祥里生活圈：鳳鳴重劃區一帶（緯度24.958以北、經度121.3385以西）其餘站點
-  const life=STATIONS.filter(st=>!used.has(st.sno)&&st.lat>=24.958&&st.lng<=121.3385)
+  const life=(home==="yingge"?[]:STATIONS.filter(st=>!used.has(st.sno)&&st.lat>=24.958&&st.lng<=121.3385))
     .sort((a,b)=>a.name.localeCompare(b.name,"zh-Hant"));
   if(life.length)html+='<h3 class="grp">🏘 鳳鳴里・鳳福里・鳳祥里生活圈</h3>'+life.map(st=>row(st,"・距鳳鳴站約"+fmtDist(distY(HUBS[0].lat,HUBS[0].lng,st.lat,st.lng)))).join("");
   html+='<p class="muted">鶯歌區共'+STATIONS.length+'站。其他站點請用上方搜尋或定位；資料時間看結果上方。</p>';
   document.getElementById("ybResults").innerHTML=html;bindStars();
  }
+ window.renderYouBikeDefault=renderDefault;
  window.loadYouBike=async function(scrollSno){
   if(STATIONS){renderDefault();if(scrollSno)scrollToStation(scrollSno);return;}
   if(loading)return;loading=true;
@@ -1831,6 +1884,162 @@ const BUS_STOP_INDEX={"NewTaipei:F651":["鶯歌火車站","成功街口","高明
   var h=location.hash;
   if(/^#(bus|garbage|youbike)-/.test(h)||/^#train-(fengming|yingge)-(north|south)$/.test(h))apply(false);
  });
+})();
+</script>
+
+<script>
+// 出發站選擇（存手機，下次自動套用）＋首屏下一班摘要
+(function(){
+ var KEY="yinggeHomeStationV1";
+ var NAMES={fengming:"鳳鳴站",yingge:"鶯歌站"};
+ var home="";
+ try{home=localStorage.getItem(KEY)||"";}catch(e){}
+ if(home!=="fengming"&&home!=="yingge")home="";
+ var summaryData=null,summaryFailed=false;
+
+ function esc2(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+ function minsOf(t){var m=String(t||"").match(/(\d{1,2}):(\d{2})/);return m?Number(m[1])*60+Number(m[2]):null;}
+ function relText(t){
+  var dm=minsOf(t&&t.departure);if(dm===null)return "";
+  var now=(typeof tpNow==="function")?tpNow():new Date();
+  var diff=dm-(now.getHours()*60+now.getMinutes())+((Number(t.dayOffset)||0)*1440);
+  if(diff<0&&diff>=-2)diff=0;
+  if(diff<0||diff>360)return "";
+  if(diff===0)return "即將發車";
+  return "約"+diff+"分後";
+ }
+ function renderSummary(){
+  var body=document.getElementById("nextSummaryBody");if(!body)return;
+  if(summaryFailed){
+   body.innerHTML='<div class="state-box state-unavailable" role="alert" style="margin:4px 0"><b>⚠️ 下一班暫時查不到</b><br>這不代表目前沒有班次，請看下方火車時刻表，或稍後再查。<br><button type="button" id="nextSummaryRetry">🔄 重新查詢下一班</button></div>';
+   var rb=document.getElementById("nextSummaryRetry");if(rb)rb.onclick=function(){loadSummary();};
+   return;
+  }
+  if(!summaryData){body.innerHTML='<p class="muted" style="margin:4px 0">查詢下一班中…</p>';return;}
+  var stations=(summaryData.stations||[]).filter(function(st){
+   if(!home)return true;
+   return home==="fengming"?String(st.id)==="1075":String(st.id)==="1070";
+  });
+  if(!stations.length)stations=summaryData.stations||[];
+  var html=stations.map(function(st){
+   var head='<div class="ns-station">'+esc2(st.name)+'</div>';
+   if(st.status==="unavailable"||(!st.trains||!st.trains.length)&&st.partial)
+    return head+'<div class="ns-row">⚠️ 資料暫時無法取得，這不代表目前沒有班次，請看下方時刻表。</div>';
+   if(!st.trains||!st.trains.length)
+    return head+'<div class="ns-row">🌙 目前沒有即將到離站的班次，請看下方時刻表的清晨首班。</div>';
+   return head+["北上","南下"].map(function(dir){
+    var list=st.trains.filter(function(t){return t.direction===dir;})
+     .sort(function(a,b){return (minsOf(a.departure)||0)-(minsOf(b.departure)||0);});
+    if(!list.length)return '<div class="ns-row"><span>'+dir+'</span><span>暫無下一班資料，看下方時刻表</span></div>';
+    var t=list[0],rel=relText(t);
+    var status=(typeof trainStatus==="function")?trainStatus(t):"";
+    return '<div class="ns-row"><span>'+dir+'</span><b>'+esc2(typeof fmtTime==="function"?fmtTime(t.departure):t.departure)+'</b>'
+     +(rel?'<span class="ns-soon">'+esc2(rel)+'</span>':"")
+     +'<span>'+esc2(t.trainType)+" "+esc2(t.trainNo)+" 往"+esc2(t.ending)+'</span>'
+     +(status?'<span class="muted">'+esc2(status)+'</span>':"")+'</div>';
+   }).join("");
+  }).join("");
+  body.innerHTML=html+'<p class="muted" style="margin:6px 0 0">實際以台鐵公告為準；完整即時看板與時刻表在下方火車區。</p>';
+ }
+ function loadSummary(){
+  summaryFailed=false;renderSummary();
+  var ctrl=("AbortController" in window)?new AbortController():null;
+  var timer=ctrl?setTimeout(function(){ctrl.abort();},10000):null;
+  fetch("/api/train",ctrl?{signal:ctrl.signal}:undefined).then(function(r){return r.json();}).then(function(d){
+   if(timer)clearTimeout(timer);
+   if(!d||!d.ok||!Array.isArray(d.stations))throw new Error("bad");
+   summaryData=d;renderSummary();
+  }).catch(function(){
+   if(timer)clearTimeout(timer);
+   summaryFailed=true;renderSummary();
+  });
+ }
+
+ function busRelevant(box){
+  if(!home)return true;
+  var want=home==="fengming"?"鳳鳴火車站":"鶯歌火車站";
+  var route=box.dataset.route||"",city=box.dataset.city||"NewTaipei";
+  var stops=null;
+  try{stops=(typeof BUS_STOP_INDEX!=="undefined")?BUS_STOP_INDEX[city+":"+route]:null;}catch(e){}
+  if(stops&&stops.length)return stops.indexOf(want)>=0;
+  var text=box.textContent||"";
+  if(home==="fengming")return text.indexOf("鳳鳴")>=0||route==="F656"||route==="F657";
+  return text.indexOf("鶯歌火車站")>=0;
+ }
+ function applyBusFilter(){
+  var panel=document.getElementById("bus");if(!panel)return;
+  var segment=[];
+  function flush(){
+   var hasRoute=segment.some(function(el){return el.classList&&el.classList.contains("route");});
+   var anyVisible=segment.some(function(el){return el.classList&&el.classList.contains("route")&&!el.hidden;});
+   segment.forEach(function(el){
+    if(el.classList&&(el.classList.contains("grp")||el.classList.contains("grp-note")))
+     el.hidden=!!home&&!anyVisible;
+   });
+   segment=[];
+  }
+  Array.prototype.forEach.call(panel.children,function(el){
+   if(el.classList&&el.classList.contains("grp"))flush();
+   if(el.classList&&el.classList.contains("route"))el.hidden=!busRelevant(el);
+   segment.push(el);
+  });
+  flush();
+ }
+ function applyTrainFilter(){
+  var yg=document.getElementById("yinggeCard"),fm=document.getElementById("fengmingCard");
+  if(yg)yg.hidden=home==="fengming";
+  if(fm)fm.hidden=home==="yingge";
+  document.querySelectorAll(".route.tt").forEach(function(box){
+   box.hidden=!!home&&box.dataset.station!==(home==="fengming"?"1075":"1070");
+  });
+  var live=document.getElementById("trainLive");
+  if(live){
+   var keep=true;
+   Array.prototype.forEach.call(live.children,function(el){
+    if(el.tagName==="H3")keep=!home||el.textContent.indexOf(NAMES[home])>=0;
+    el.hidden=!keep;
+   });
+  }
+ }
+ function applyStation(){
+  document.querySelectorAll("[data-home-station]").forEach(function(b){
+   b.setAttribute("aria-pressed",b.dataset.homeStation===home?"true":"false");
+  });
+  var clear=document.getElementById("stationClear");
+  if(clear)clear.hidden=!home;
+  var status=document.getElementById("stationStatus");
+  if(status)status.textContent=home
+   ?"已記住：從"+NAMES[home]+"出發，下方只看"+NAMES[home]+"的火車、公車、YouBike；點另一站可切換。"
+   :"選一站，只看那站的火車、公車、YouBike，下次打開自動套用。";
+  applyTrainFilter();
+  applyBusFilter();
+  var ybIntro=document.querySelector("#youbike .muted");
+  if(ybIntro)ybIntro.textContent=home
+   ?"只顯示"+NAMES[home]+"周圍站點；其他鶯歌站用搜尋或定位找。點站點旁的 ☆ 可加入我的常用站點。"
+   :"優先顯示鳳鳴車站、鶯桃福德捷運站、鶯歌車站周圍，及鳳鳴里・鳳福里・鳳祥里生活圈站點；其他鶯歌站用搜尋或定位找。點站點旁的 ☆ 可加入我的常用站點。";
+  if(typeof window.renderYouBikeDefault==="function")window.renderYouBikeDefault();
+  renderSummary();
+ }
+ document.querySelectorAll("[data-home-station]").forEach(function(b){
+  b.addEventListener("click",function(){
+   home=b.dataset.homeStation;
+   try{localStorage.setItem(KEY,home);}catch(e){}
+   if(typeof gtag==="function")gtag("event","home_station_pick",{site:location.hostname,station:home});
+   applyStation();
+  });
+ });
+ var clearBtn=document.getElementById("stationClear");
+ if(clearBtn)clearBtn.addEventListener("click",function(){
+  home="";
+  try{localStorage.removeItem(KEY);}catch(e){}
+  applyStation();
+ });
+ var trainBtn=document.getElementById("trainBtn");
+ if(trainBtn)trainBtn.addEventListener("click",function(){setTimeout(applyTrainFilter,1200);setTimeout(applyTrainFilter,4000);});
+ var liveBox=document.getElementById("trainLive");
+ if(liveBox&&"MutationObserver" in window)new MutationObserver(function(){applyTrainFilter();}).observe(liveBox,{childList:true});
+ applyStation();
+ loadSummary();
 })();
 </script>
 </body></html>
