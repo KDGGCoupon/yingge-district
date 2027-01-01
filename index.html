@@ -206,6 +206,8 @@ a.btn{min-height:44px;display:flex;align-items:center;justify-content:center}
 .routemap a{white-space:nowrap}
 a[href*="pda5284.gov.taipei"]{display:inline-flex;align-items:center;min-height:44px;padding:0 6px;white-space:nowrap;vertical-align:middle}
 a[href*="ebus.tycg.gov.tw"],a[href="https://e-bus.ntpc.gov.tw/"]{white-space:nowrap}
+/* R4：行內文字連結加大垂直點擊範圍 */
+p.muted a:not(.btn)[href*="ebus.tycg.gov.tw"],p.muted a:not(.btn)[href="https://e-bus.ntpc.gov.tw/"],footer a{display:inline-flex;align-items:center;min-height:44px;padding:8px 4px;vertical-align:middle;white-space:nowrap}
 .yb-actions{display:flex;gap:8px;margin:8px 0}
 .yb-actions .primary{flex:1;width:auto;min-width:0;margin:0;white-space:nowrap;padding:11px 8px}
 @media(max-width:420px){.yb-actions .primary{font-size:15px;padding:11px 4px}}
@@ -524,12 +526,25 @@ document.addEventListener("click",e=>{
  const b=e.target.closest("[data-fresh-retry]");if(!b)return;
  const t=document.getElementById(b.dataset.freshRetry);if(t)t.click();
 });
-setInterval(()=>{Object.keys(FRESH).forEach(k=>{if(!FRESH[k].dedicated)return;const h=document.getElementById(k);if(h)h.innerHTML=freshHtml(k);});},30000);
+setInterval(()=>{Object.keys(FRESH).forEach(k=>{if(!FRESH[k].dedicated)return;const h=document.getElementById(k);if(h&&!h.dataset.updating)h.innerHTML=freshHtml(k);});},30000);
 async function loadLive(path,elId,render,opts){
  opts=opts||{};
- const el=document.getElementById(elId);el.innerHTML=`<p class="muted" data-loading="1">查詢中…（最多等約10秒，太久會自動顯示備援）</p>`;
+ const el=document.getElementById(elId);
+ // 重新查詢保留舊結果在畫面上，只在頂端提示更新中，不閃白；失敗也保留舊表加警告
+ const hasOld=!!el.querySelector("table,.card,.state-box,h3");
+ const freshHost=opts.freshId?document.getElementById(opts.freshId):null;
+ if(hasOld){
+  el.querySelectorAll("[data-updating],[data-fail]").forEach(n=>n.remove());
+  if(freshHost){freshHost.dataset.updating="1";freshHost.innerHTML=`<div class="fresh" role="status"><span>🔄 更新中…（先顯示上次結果）</span></div>`;}
+  else el.insertAdjacentHTML("afterbegin",`<div class="fresh" role="status" data-updating="1"><span>🔄 更新中…（先顯示上次結果）</span></div>`);
+ }else{
+  el.innerHTML=`<p class="muted" data-loading="1">查詢中…（最多等約10秒，太久會自動顯示備援）</p>`;
+ }
  let slowTimer=null;
- if(opts.slowHint)slowTimer=setTimeout(()=>{const p=el.querySelector("[data-loading]");if(p){p.className="slow-hint";p.setAttribute("role","status");p.innerHTML=opts.slowHint;}},2000);
+ if(opts.slowHint)slowTimer=setTimeout(()=>{
+  if(hasOld){const u=(freshHost||el).querySelector(".fresh span");if(u)u.innerHTML=opts.slowHint;}
+  else{const p=el.querySelector("[data-loading]");if(p){p.className="slow-hint";p.setAttribute("role","status");p.innerHTML=opts.slowHint;}}
+ },2000);
  const failHtml=msg=>{
   const last=FRESH[opts.freshId||elId];
   return `<div class="state-box state-unavailable" role="alert"><b>⚠️ 資料暫時無法取得</b><br>${esc(msg)}，這不代表目前沒有班次。請稍後再查，或先用下方班表／官網查詢。`
@@ -541,11 +556,19 @@ async function loadLive(path,elId,render,opts){
   const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),10000);
   let r;try{r=await fetch(path,{signal:ctrl.signal});}finally{clearTimeout(timer);}
   const d=await r.json();
-  if(!d.ok){el.innerHTML=failHtml(d.message||"即時資料暫時無法取得");return;}
+  if(!d.ok)throw new Error(d.message||"即時資料暫時無法取得");
   const bar=setFresh(opts.freshId||elId,d,Object.assign({},opts,{dedicated:!!opts.freshId}));
+  if(freshHost)delete freshHost.dataset.updating;
   const staleBox=d.stale?`<div class="state-box state-partial" role="alert"><b>⚠️ 資料暫時無法取得</b><br>${esc(d.message||"以下是稍早的資料，請以官方為準")}</div>`:"";
   el.innerHTML=(opts.freshId?"":bar)+staleBox+render(d);
- }catch(e){el.innerHTML=failHtml(e&&e.name==="AbortError"?"查詢等太久，已先停下來":"即時資料暫時無法取得");}
+ }catch(e){
+  const msg=e&&e.name==="AbortError"?"查詢等太久，已先停下來":(e&&e.message)||"即時資料暫時無法取得";
+  if(hasOld){
+   if(freshHost){delete freshHost.dataset.updating;freshHost.innerHTML=freshHtml(opts.freshId);}
+   el.querySelectorAll("[data-updating],[data-fail]").forEach(n=>n.remove());
+   el.insertAdjacentHTML("afterbegin",`<div data-fail="1">${failHtml(msg)}</div>`);
+  }else el.innerHTML=failHtml(msg);
+ }
  if(slowTimer)clearTimeout(slowTimer);
 }
 document.getElementById("trainBtn").onclick=()=>loadLive("/api/train","trainLive",d=>
@@ -586,12 +609,20 @@ document.querySelectorAll(".route:not(.tt)").forEach(box=>{
    let de=null; try{de=re?await re.json():null;}catch(e){}
    const all=(de&&de.ok&&Array.isArray(de.stopsAll))?de.stopsAll:[];
    const live=all.filter(x=>x.minutes!==null&&x.status===0);
+   // 上方即時標籤標出對應站序（循環線同名站重複出現，靠 StopUID/StopID 對到第幾站，
+   // 與下方站序同一列同步，避免同名站一邊即將到站、一邊尚未發車看起來不同步）
+   const seqByKey=new Map();
+   (d.directions||[]).forEach(dir=>{(dir.stopsDetail||[]).forEach((st,i)=>{
+     if(st.uid)seqByKey.set(st.uid,i+1);
+     if(st.id)seqByKey.set("id:"+st.id,i+1);
+   });});
+   const seqLabel=x=>{const n=seqByKey.get(x.uid)||seqByKey.get("id:"+x.id);return n?`（第${n}站）`:"";};
    const officialAt=de&&de.dataUpdatedAt?fmtClock(parseDataTime(de.dataUpdatedAt)):"";
    const fetchedAt=fmtClock(parseDataTime((de&&de.updatedAt)||d.updatedAt)||new Date());
    const sourceName=friendlySource((de&&de.source)||d.source||"公車動態");
    let etaHtml=`<div class="fresh" role="status"><span>🕐 ${esc(sourceName)}｜官方資料時間：${officialAt||"未知"}｜本站取得：${fetchedAt}</span><a href="${official[1]}" target="_blank" rel="noopener">${official[0]} ↗</a></div><div class="dir">🚌 即時到站</div>`;
    if(live.length){
-     etaHtml+=live.slice().sort((a,b)=>a.minutes-b.minutes).slice(0,8).map(x=>`<span class="tag">${esc(x.stop)} ${esc(x.direction)} ${x.minutes<=1?"即將到站":"約"+x.minutes+"分"}</span>`).join("");
+     etaHtml+=live.slice().sort((a,b)=>a.minutes-b.minutes).slice(0,8).map(x=>`<span class="tag">${esc(x.stop)}${seqLabel(x)} ${esc(x.direction)} ${x.minutes<=1?"即將到站":"約"+x.minutes+"分"}</span>`).join("");
    }else if(all.length){
      const nb=all.find(x=>x.nextBusTime);
      etaHtml+=`<p class="muted">目前無即時預估到站${nb?`，下一班表定 ${esc(nb.nextBusTime)}`:"（可能尚未發車或末班已過）"}。下方每站會標狀態，稍後再點開會重新查。</p>`;
@@ -600,14 +631,23 @@ document.querySelectorAll(".route:not(.tt)").forEach(box=>{
    }
    if(!d.ok||!d.directions||!d.directions.length)throw new Error("empty");
    if(window.__yinggeBusStopCache)window.__yinggeBusStopCache(city+":"+route,[...new Set(d.directions.flatMap(x=>x.stops||[]))]);
-   // 逐站對應：先用 StopUID，再用方向+站名依序配（循環線同名站依出現順序）
-   const byUid=new Map(); all.forEach(x=>{if(x.uid)byUid.set(x.uid,x);});
-   const used=new Set();
+   // 逐站對應：先以 StopUID/StopID 精確配對全部站序（循環線同名站各有自己的 UID，
+   // 即時狀態只掛在正確那一列），配不到才用方向+站名補配，且不重用已配對的即時紀錄，
+   // 避免同名站把別列的即將到站搶走、造成上方標籤與下方站序不同步。
+   const byUid=new Map(),byId=new Map();
+   all.forEach(x=>{if(x.uid)byUid.set(x.uid,x);if(x.id)byId.set(x.id,x);});
+   const detailByDir=new Map(d.directions.map(dir=>[dir,dir.stopsDetail||dir.stops.map(name=>({name}))]));
+   const used=new Set(),assigned=new Map();
+   detailByDir.forEach(detail=>detail.forEach(st=>{
+     const x=(st.uid&&byUid.get(st.uid))||(st.id&&byId.get(st.id));
+     if(x&&!used.has(x)){assigned.set(st,x);used.add(x);}
+   }));
+   const normName=v=>String(v||"").replace(/[\s　]/g,"");
    const etaFor=(detail,dirCode)=>{
-     if(detail&&detail.uid&&byUid.has(detail.uid))return byUid.get(detail.uid);
-     const name=detail?detail.name:"";
-     const cand=all.find(x=>!used.has(x)&&x.stop===name&&(x.directionCode===dirCode||dirCode===undefined));
-     if(cand)used.add(cand);
+     if(assigned.has(detail))return assigned.get(detail);
+     const name=normName(detail?detail.name:"");
+     const cand=all.find(x=>!used.has(x)&&normName(x.stop)===name&&(x.directionCode===dirCode||dirCode===undefined));
+     if(cand){used.add(cand);assigned.set(detail,cand);}
      return cand||null;
    };
    const etaTag=(x)=>{
@@ -622,7 +662,7 @@ document.querySelectorAll(".route:not(.tt)").forEach(box=>{
    };
    panel.innerHTML=etaHtml+d.directions.map(dir=>{
     const loop=dir.from===dir.to;
-    const detail=dir.stopsDetail||dir.stops.map(name=>({name}));
+    const detail=detailByDir.get(dir);
     return `<div class="dir">${loop?"循環線":esc(dir.direction)}：${esc(dir.from)}${loop?"（繞一圈回來）":" → "+esc(dir.to)}（共${dir.stops.length}站）</div>`+
     `<ol class="stops">`+detail.map((st,i)=>{
       const term=i===0||i===detail.length-1;
@@ -1178,7 +1218,7 @@ const BUS_STOP_INDEX={"NewTaipei:F651":["鶯歌火車站","成功街口","高明
 (function(){
  var b=document.getElementById("backTop"),lastY=window.scrollY,timer=null;
  function hide(){b.classList.remove("show");clearTimeout(timer);}
- function show(){b.classList.add("show");clearTimeout(timer);timer=setTimeout(hide,2600);}
+ function show(){b.classList.add("show");clearTimeout(timer);timer=setTimeout(hide,1300);}
  window.addEventListener("scroll",function(){
   var y=window.scrollY;
   if(y<=600)hide();
