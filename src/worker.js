@@ -289,10 +289,12 @@ async function handleTrainTimetable(env, ctx, url) {
   const direction = dir === "north" ? "北上" : "南下";
   const dests = dir === "north" ? ["1040","1000"] : ["1080","1090","1100"];
   const now = taipeiNow();
+  // date=tomorrow：22:00後查明天清晨前3班用；只接受 today/tomorrow，不開放任意日期
+  const date = url.searchParams.get("date") === "tomorrow" ? now.tomorrow : now.date;
   const byKey = new Map(); let okCount = 0;
   for (const dest of dests) {
     try {
-      const r = await odTimetable(env, ctx, station, dest, now.date, direction, 0);
+      const r = await odTimetable(env, ctx, station, dest, date, direction, date === now.tomorrow ? 1 : 0);
       okCount++;
       for (const t of r.trains) byKey.set(`${t.trainNo}|${t.departure}`, t);
     } catch(e) { /* 單支失敗/限流不擋其他目的地 */ }
@@ -302,8 +304,8 @@ async function handleTrainTimetable(env, ctx, url) {
     .map(t => ({ trainNo:t.trainNo, trainType:t.trainType, ending:t.ending, departure:t.departure }))
     .sort((a,b) => (depMins(a.departure) ?? 9999) - (depMins(b.departure) ?? 9999));
   // 查得到請求卻一班都沒有（北上時刻表曾空白）：視為資料暫時無法取得，不回空白時刻表
-  if (!trains.length) return { ok:false, status:"unavailable", error:"timetable_unavailable", message:"時刻表資料暫時無法取得，請稍後再試", date:now.date, station:st.name, direction, partial:true, count:0, trains:[] };
-  return { ok:true, status: okCount < dests.length ? "partial" : "ok", source:"臺鐵每日時刻表", date:now.date, station:st.name, direction, partial: okCount < dests.length, count:trains.length, trains };
+  if (!trains.length) return { ok:false, status:"unavailable", error:"timetable_unavailable", message:"時刻表資料暫時無法取得，請稍後再試", date, station:st.name, direction, partial:true, count:0, trains:[] };
+  return { ok:true, status: okCount < dests.length ? "partial" : "ok", source:"臺鐵每日時刻表", date, station:st.name, direction, partial: okCount < dests.length, count:trains.length, trains };
 }
 
 // 逐路線到站快取：TDX 免費額度每分鐘次數有限，/api/bus 一次查六線很容易撞限流，
