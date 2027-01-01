@@ -38,6 +38,16 @@ async function fetchTimeout(url, opts = {}, ms = 6000) {
   try { return await fetch(url, { ...opts, signal: ctrl.signal }); }
   finally { clearTimeout(timer); }
 }
+// 逾時要蓋到讀完內容：只蓋標頭的話，TDX 內容卡住還是會無限等
+async function fetchJsonTimeout(url, opts = {}, ms = 6000) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), ms);
+  try {
+    const res = await fetch(url, { ...opts, signal: ctrl.signal });
+    if (!res.ok) return { ok: false, status: res.status, data: null };
+    return { ok: true, status: res.status, data: await res.json() };
+  } finally { clearTimeout(timer); }
+}
 
 function json(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data), {
@@ -56,13 +66,13 @@ async function getToken(env, timeoutMs = 4000) {
       client_id: String(env.TDX_CLIENT_ID).trim(),
       client_secret: String(env.TDX_CLIENT_SECRET).trim(),
     });
-    const res = await fetchTimeout(TOKEN_URL, {
+    const res = await fetchJsonTimeout(TOKEN_URL, {
       method: "POST",
       headers: { "content-type": "application/x-www-form-urlencoded" },
       body,
     }, timeoutMs);
     if (!res.ok) throw new Error(`TDX token ${res.status}`);
-    const data = await res.json();
+    const data = res.data;
     tokenCache = {
       token: data.access_token,
       expiresAt: Date.now() + (data.expires_in || 86400) * 1000,
@@ -83,10 +93,10 @@ async function tdxGet(env, path, opts = {}) {
     const remain = deadline - Date.now();
     if (remain < 800) throw new Error("TDX timeout");
     const token = await getToken(env, Math.min(4000, remain));
-    const res = await fetchTimeout(`${API_BASE}${path}`, {
+    const res = await fetchJsonTimeout(`${API_BASE}${path}`, {
       headers: { authorization: `Bearer ${token}`, "accept-encoding": "gzip" },
     }, Math.min(opts.timeoutMs || 6000, Math.max(800, deadline - Date.now())));
-    if (res.ok) return res.json();
+    if (res.ok) return res.data;
     if (res.status === 401 && attempt === 0 && deadline - Date.now() > 2000) {
       tokenCache = { token: null, expiresAt: 0 };
       continue;
@@ -146,8 +156,8 @@ async function odTimetable(env, ctx, origin, dest, date, direction, dayOffset, o
 
 async function handleTrain(env, ctx) {
   const now = taipeiNow();
-  const deadline = Date.now() + 8000; // 整支 /api/train 上限約8秒，逾時快速走備援
-  const q = { deadline, timeoutMs: 4500, retries: 1 };
+  const deadline = Date.now() + 7000; // 整支 /api/train 上限約7秒，逾時快速走備援
+  const q = { deadline, timeoutMs: 3500, retries: 1 };
   let partial = false;
   // 兩站即時看板平行查（原本循序，TDX 慢時時間直接疊加）；單站失敗不整支 502
   const liveByStation = {};
