@@ -216,8 +216,12 @@ p.muted a:not(.btn)[href*="ebus.tycg.gov.tw"],p.muted a:not(.btn)[href="https://
 .yb-num.low{background:#fff3e0;box-shadow:inset 0 0 0 1.5px #e67e00}
 .yb-num.zero span{color:#c8102e;font-weight:800}
 .yb-num.low span{color:#9a5200;font-weight:800}
-.slow-hint{background:#fff8e1;border:1.5px solid #e6c65c;color:#6b5200;border-radius:10px;padding:10px 12px;line-height:1.6}
+.slow-hint{background:#fff3cd;border:2px solid #e6a800;color:#664d03;font-weight:700;border-radius:10px;padding:10px 12px;line-height:1.6}
 .slow-hint a{display:inline-flex;align-items:center;min-height:44px;font-weight:800;color:#146c2e;white-space:nowrap}
+/* R5：保留舊表重查超過2秒，慢提示改醒目黃底警示條；失敗框顯示時隱藏 .fresh 內重複按鈕 */
+.fresh.slow{background:#fff3cd;border:2px solid #e6a800;color:#664d03;font-weight:700;font-size:14px;padding:10px 12px}
+.fresh.slow a{color:#146c2e;font-weight:800}
+.fresh button[hidden]{display:none}
 
 /* TPASS 通知跑馬燈 */
 .marquee{display:block;background:#ffdf6b;color:#5a3b00;text-decoration:none;overflow:hidden;position:relative;border-bottom:2px solid #e8b93e}
@@ -511,7 +515,7 @@ function freshHtml(key){
  const stale=ageMin!==null&&ageMin>f.thresholdMin;
  return `<div class="fresh${stale?" stale":""}" role="status"><span>🕐 ${esc(f.source)}｜官方資料時間：${f.upstream?fmtClock(f.upstream):"未知"}｜本站取得：${fmtClock(f.fetched)}</span>`
   +(stale?`<span>⚠️ 資料可能較舊（已超過${f.thresholdMin}分鐘），請重新查詢${f.official?"或看官方頁面":""}。</span>`:"")
-  +(f.retryId?`<button type="button" data-fresh-retry="${f.retryId}">🔄 重新查詢</button>`:"")
+  +(f.retryId&&!f.hideRetry?`<button type="button" data-fresh-retry="${f.retryId}">🔄 重新查詢</button>`:"")
   +(f.official?`<a href="${f.official[1]}" target="_blank" rel="noopener">${esc(f.official[0])} ↗</a>`:"")+`</div>`;
 }
 function setFresh(key,d,opts){
@@ -542,7 +546,7 @@ async function loadLive(path,elId,render,opts){
  }
  let slowTimer=null;
  if(opts.slowHint)slowTimer=setTimeout(()=>{
-  if(hasOld){const u=(freshHost||el).querySelector(".fresh span");if(u)u.innerHTML=opts.slowHint;}
+  if(hasOld){const bar=(freshHost||el).querySelector(".fresh");if(bar){bar.classList.add("slow");bar.setAttribute("role","alert");const u=bar.querySelector("span");if(u)u.innerHTML=opts.slowHint;}}
   else{const p=el.querySelector("[data-loading]");if(p){p.className="slow-hint";p.setAttribute("role","status");p.innerHTML=opts.slowHint;}}
  },2000);
  const failHtml=msg=>{
@@ -564,8 +568,10 @@ async function loadLive(path,elId,render,opts){
  }catch(e){
   const msg=e&&e.name==="AbortError"?"查詢等太久，已先停下來":(e&&e.message)||"即時資料暫時無法取得";
   if(hasOld){
-   if(freshHost){delete freshHost.dataset.updating;freshHost.innerHTML=freshHtml(opts.freshId);}
+   // 失敗警示框自帶一顆重新查詢，隱藏 .fresh 內重複的那顆，只留一顆（含30秒重繪不復現，成功後 setFresh 會清掉旗標）
+   if(freshHost){delete freshHost.dataset.updating;const lastFresh=FRESH[opts.freshId];if(lastFresh)lastFresh.hideRetry=true;freshHost.innerHTML=freshHtml(opts.freshId);}
    el.querySelectorAll("[data-updating],[data-fail]").forEach(n=>n.remove());
+   el.querySelectorAll(".fresh [data-fresh-retry]").forEach(b=>{b.hidden=true;});
    el.insertAdjacentHTML("afterbegin",`<div data-fail="1">${failHtml(msg)}</div>`);
   }else el.innerHTML=failHtml(msg);
  }
