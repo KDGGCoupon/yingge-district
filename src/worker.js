@@ -190,21 +190,34 @@ async function handleTrain(env, ctx) {
   const schedByStation = {};
   const schedFailed = {};
   const schedOk = {}; // schedOk[stationId][direction] = 該方向時刻表是否完整取得（主目的地＋跳空時補查的短程終點）
-  const jobs = [];
+  // 即時看板本身是否需要時刻表補班：不足2班、跳空>2小時、或下一班太遠。
+  // 時刻表查不到時，只有真的需要補班的方向才標不完整；看板已完整時不因補班失敗嚇使用者。
+  const needFill = {};
+  for (const st of TRAIN_STATIONS) {
+    needFill[st.id] = {};
+    for (const dir of ["北上", "南下"]) {
+      const d = liveByStation[st.id].filter(t => t.direction === dir)
+        .map(t => (depMins(t.departure) ?? 0) + (t.delay || 0) - now.mins)
+        .filter(x => x >= -3).sort((a, b) => a - b);
+      needFill[st.id][dir] = d.length < 2 || (d[1] - d[0]) > 120 || d[0] > 120;
+    }
+  }
+  // 時刻表循序查（多數命中6小時快取幾乎即時）：平行打4支會撞 TDX 每分鐘限流，
+  // 連即時看板一起失敗；需要補班的方向優先查，補班失敗不重試。
+  const schedJobs = [];
   for (const st of TRAIN_STATIONS) {
     schedByStation[st.id] = [];
     schedOk[st.id] = { "北上": false, "南下": false };
-    for (const [dest, dir] of [["1000", "北上"], ["1100", "南下"]]) {
-      jobs.push((async () => {
-        try {
-          const r = await odTimetable(env, ctx, st.id, dest, now.date, dir, 0, q);
-          schedByStation[st.id].push(...r.trains);
-          schedOk[st.id][dir] = true;
-        } catch (e) { partial = true; schedFailed[st.id] = true; }
-      })());
-    }
+    for (const [dest, dir] of [["1000", "北上"], ["1100", "南下"]]) schedJobs.push([st, dest, dir]);
   }
-  await Promise.all(jobs);
+  schedJobs.sort((a, b) => (needFill[b[0].id][b[2]] ? 1 : 0) - (needFill[a[0].id][a[2]] ? 1 : 0));
+  for (const [st, dest, dir] of schedJobs) {
+    try {
+      const r = await odTimetable(env, ctx, st.id, dest, now.date, dir, 0, { ...q, retries: 0 });
+      schedByStation[st.id].push(...r.trains);
+      schedOk[st.id][dir] = true;
+    } catch (e) { if (needFill[st.id][dir]) { partial = true; schedFailed[st.id] = true; } }
+  }
   const stations = [];
   let gapSuspect = false;
   for (const st of TRAIN_STATIONS) {
@@ -240,10 +253,10 @@ async function handleTrain(env, ctx) {
       suspectDirs.forEach((dir) => extraChecked.add(dir));
       const extraDests = { "北上": ["1040"], "南下": ["1080", "1090"] };
       const extra = [];
-      await Promise.all(suspectDirs.flatMap((dir) => extraDests[dir].map(async (dest) => {
-        try { extra.push(...(await odTimetable(env, ctx, st.id, dest, now.date, dir, 0, q)).trains); }
+      for (const dir of suspectDirs) for (const dest of extraDests[dir]) {
+        try { extra.push(...(await odTimetable(env, ctx, st.id, dest, now.date, dir, 0, { ...q, retries: 0 })).trains); }
         catch (e) { schedOk[st.id][dir] = false; partial = true; schedFailed[st.id] = true; }
-      })));
+      }
       if (extra.length) { schedByStation[st.id].push(...extra); picked = mergePick([]); }
       suspectDirs = gapDirs(picked).filter((dir) => !schedOk[st.id][dir] || !extraChecked.has(dir));
     } else {
@@ -253,7 +266,7 @@ async function handleTrain(env, ctx) {
     if (now.mins >= 21*60 && picked.length < 4 && deadline - Date.now() > 2500) {
       const extra = [];
       await Promise.all([["1000", "北上"], ["1100", "南下"]].map(async ([dest, dir]) => {
-        try { extra.push(...(await odTimetable(env, ctx, st.id, dest, now.tomorrow, dir, 1, q)).trains); }
+        try { extra.push(...(await odTimetable(env, ctx, st.id, dest, now.tomorrow, dir, 1, { ...q, retries: 0 })).trains); }
         catch (e) { partial = true; stationFailed = true; }
       }));
       if (extra.length) picked = mergePick(extra);
@@ -559,7 +572,8 @@ export default {
             }
           } catch (e) {}
         }
-      } else if (url.pathname === "/api/train" && trainUsable(data)) {
+      } else if (url.pathname === "/api/train" && trainUsable(data) && !data.partial && !data.gapSuspect) {
+        // 只用完整資料更新備援快取，不完整/跳空異常不覆蓋上一份完整資料
         ctx.waitUntil(cache.put(trainStaleKey, new Response(JSON.stringify(data), { headers: { "content-type": "application/json", "cache-control": "public, max-age=600" } })));
       }
       const ttl = data.stale ? 15 : data.partial ? 30 : url.pathname === "/api/bus-stops" ? 86400 : (url.pathname === "/api/train-timetable" || url.pathname === "/api/cctv") ? 21600 : CACHE_TTL;
