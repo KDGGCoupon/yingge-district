@@ -924,6 +924,8 @@ const IMAGES = {
     "eU1eWBOyoy7U2SyU8DSDq45tTgCuZEFddCYNdfbXKhHD60we9HPZ4bNPS2cBOrl9J/8d/h/8Zu4ngOMtPwEcb/nRA/wfYvKsVe7x" +
     "bpEAAAAASUVORK5CYII=" },
 };
+// 根目錄 /apple-touch-icon.png 與 /assets/ 版同一張（iOS 預設會抓根目錄）
+IMAGES["/apple-touch-icon.png"] = IMAGES["/assets/apple-touch-icon.png"];
 function imageResponse(img) {
   const bin = atob(img.b64);
   const bytes = new Uint8Array(bin.length);
@@ -1052,12 +1054,26 @@ async function tdxGet(env, path, opts = {}) {
 function zh(v) { return (v && (v.Zh_tw || v.Zh_TW)) || ""; }
 
 function taipeiNow() {
-  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Taipei", year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit", hour12:false }).formatToParts(new Date());
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Taipei", year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit", second:"2-digit", hour12:false }).formatToParts(new Date());
   const o = Object.fromEntries(parts.map(x=>[x.type,x.value]));
   const date = `${o.year}-${o.month}-${o.day}`;
   const mins = (Number(o.hour)%24)*60 + Number(o.minute);
+  const secs = mins*60 + Number(o.second);
   const tomorrow = new Date(Date.parse(date+"T00:00:00Z") + 86400000).toISOString().slice(0,10);
-  return { date, tomorrow, mins };
+  return { date, tomorrow, mins, secs };
+}
+// 時刻表快取不得跨台北午夜：max-age = min(21600, 距當日23:59:59剩餘秒數)，最低60秒
+function timetableTtl() {
+  const remain = 86399 - taipeiNow().secs;
+  return Math.max(60, Math.min(21600, remain));
+}
+// 解析時刻表 date 參數：明確 YYYY-MM-DD（只接受台北今天/明天）或相容舊值 today/tomorrow/未帶
+function resolveTimetableDate(url) {
+  const now = taipeiNow();
+  const raw = url.searchParams.get("date");
+  if (raw === "tomorrow" || raw === now.tomorrow) return now.tomorrow;
+  if (!raw || raw === "today" || raw === now.date) return now.date;
+  return null;
 }
 function normTime(t){const m=String(t||"").match(/(\d{1,2}):(\d{2})/);return m?m[1].padStart(2,"0")+":"+m[2]:""}
 function depMins(t) { const m = String(t||"").match(/(\d{1,2}):(\d{2})/); return m ? Number(m[1])*60+Number(m[2]) : null; }
@@ -1227,8 +1243,9 @@ async function handleTrainTimetable(env, ctx, url) {
   const direction = dir === "north" ? "北上" : "南下";
   const dests = dir === "north" ? ["1040","1000"] : ["1080","1090","1100"];
   const now = taipeiNow();
-  // date=tomorrow：22:00後查明天清晨前3班用；只接受 today/tomorrow，不開放任意日期
-  const date = url.searchParams.get("date") === "tomorrow" ? now.tomorrow : now.date;
+  // 前端傳明確台北日期 YYYY-MM-DD；相容舊值 today/tomorrow。只接受今天/明天，不開放任意日期
+  const date = resolveTimetableDate(url);
+  if (!date) return { ok:false, error:"bad_params", message:"日期不存在" };
   const byKey = new Map(); let okCount = 0;
   for (const dest of dests) {
     try {
@@ -1486,8 +1503,20 @@ export default {
       }, 503, { "cache-control": "no-store" });
     }
     // 邊緣快取：同路徑（含 route 參數）120 秒內共用，不重打 TDX
+    // 時刻表快取鍵正規化為解析後的明確日期＋r10 版號：date=today/未帶/明確日期同一份，
+    // 且不命中 R10 前跨午夜的舊快取（前日時刻表被 max-age=21600 留到隔天凌晨）
     const cache = caches.default;
-    const cacheKey = new Request(url.toString(), { method: "GET" });
+    let cacheKeyUrl = url.toString();
+    if (url.pathname === "/api/train-timetable") {
+      const resolved = resolveTimetableDate(url);
+      if (resolved) {
+        const u = new URL(url.toString());
+        u.searchParams.set("date", resolved);
+        u.searchParams.set("_v", "r10");
+        cacheKeyUrl = u.toString();
+      }
+    }
+    const cacheKey = new Request(cacheKeyUrl, { method: "GET" });
     const cached = await cache.match(cacheKey);
     if (cached) return cached;
     const trainStaleKey = new Request("https://yingge-cache.local/train-last-good");
@@ -1522,7 +1551,7 @@ export default {
         // 只用完整資料更新備援快取，不完整/跳空異常不覆蓋上一份完整資料
         ctx.waitUntil(cache.put(trainStaleKey, new Response(JSON.stringify(data), { headers: { "content-type": "application/json", "cache-control": "public, max-age=600" } })));
       }
-      const ttl = data.stale ? 15 : data.partial ? 30 : url.pathname === "/api/bus-stops" ? 86400 : (url.pathname === "/api/train-timetable" || url.pathname === "/api/cctv") ? 21600 : CACHE_TTL;
+      const ttl = data.stale ? 15 : data.partial ? 30 : url.pathname === "/api/bus-stops" ? 86400 : url.pathname === "/api/train-timetable" ? timetableTtl() : url.pathname === "/api/cctv" ? 21600 : CACHE_TTL;
       const res = json(data, data.ok === false ? 400 : 200, { "cache-control": data.ok === false ? "no-store" : `public, max-age=${ttl}` });
       ctx.waitUntil(cache.put(cacheKey, res.clone()));
       return res;

@@ -49,7 +49,7 @@ header h1{margin:0;font-size:26px;line-height:1.25}header p{margin:2px 0 0;opaci
 .sister a{color:#fff;background:rgba(255,255,255,.18);padding:5px 12px;border-radius:999px;text-decoration:none;font-size:14px;font-weight:700}
 main{max-width:720px;margin:0 auto;padding:12px}
 nav.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:6px 0 12px}
-nav.tabs button{min-width:0;white-space:nowrap;text-align:center;background:#fff;border:1.5px solid #1a7f4b;color:#1a7f4b;border-radius:12px;padding:11px 4px;font-weight:700;font-size:15px;cursor:pointer}
+nav.tabs button{min-width:0;min-height:44px;white-space:nowrap;text-align:center;background:#fff;border:1.5px solid #1a7f4b;color:#1a7f4b;border-radius:12px;padding:11px 4px;font-weight:700;font-size:15px;cursor:pointer}
 nav.tabs button[aria-expanded="true"]{background:#1a7f4b;color:#fff}
 nav.tabs button.tab-wide{grid-column:span 4}
 .tabs-note{text-align:center;color:#667;font-size:14px;margin:2px 0 4px}
@@ -244,7 +244,8 @@ p.muted a:not(.btn)[href*="ebus.tycg.gov.tw"],p.muted a:not(.btn)[href="https://
 .fresh button[hidden]{display:none}
 
 /* R6：跑馬燈44px、垃圾車下次/今晚未收點/倒數、末班車、捷運動態班距、失敗態隱藏重複官網連結 */
-.marquee{min-height:44px;display:flex;align-items:center}
+/* R10：公告只保留下方 .announce-points 靜態框，跑馬燈與其內容重複故收合，釋放首屏 */
+.marquee{display:none!important}
 .marquee-track{align-items:center;min-height:44px;flex:0 0 auto}
 .fresh a[hidden]{display:none}
 .now-pill{display:inline-block;background:#e8f5ee;border:1.5px solid #1a7f4b;color:#146c2e;border-radius:999px;padding:8px 14px;font-weight:800;font-size:15px;margin:4px 0 10px;line-height:1.5}
@@ -263,7 +264,7 @@ p.muted a:not(.btn)[href*="ebus.tycg.gov.tw"],p.muted a:not(.btn)[href="https://
 .morning .row b{min-width:118px}
 
 /* TPASS 通知跑馬燈 */
-.marquee{display:block;background:#ffdf6b;color:#5a3b00;text-decoration:none;overflow:hidden;position:relative;border-bottom:2px solid #e8b93e}
+.marquee{background:#ffdf6b;color:#5a3b00;text-decoration:none;overflow:hidden;position:relative;border-bottom:2px solid #e8b93e}
 .marquee[hidden]{display:none}
 .marquee-track{display:flex;width:max-content;will-change:transform;animation:marquee-scroll 20s linear infinite}
 .marquee:hover .marquee-track,.marquee:active .marquee-track,.marquee:focus-visible .marquee-track{animation-play-state:paused}
@@ -294,6 +295,20 @@ p.muted a:not(.btn)[href*="ebus.tycg.gov.tw"],p.muted a:not(.btn)[href="https://
 .seo-links{margin-top:8px}
 .seo-links a{display:inline-flex;align-items:center;min-height:44px;padding:4px 6px;white-space:nowrap}
 @media(max-width:420px){.copy-link-btn{font-size:13px;padding:8px 10px}}
+/* R10：YouBike 星號/分享垂直雙層、可借可還下移整列，站名地址維持寬版；垃圾車三鈕單列；公告箭頭不孤行 */
+.nowrap{white-space:nowrap}
+.yb-side{display:flex;flex-direction:column;gap:6px;flex:0 0 44px}
+.yb-nums{display:flex;gap:8px}
+.yb-nums .yb-num{flex:1}
+@media(max-width:560px){
+ .yb-row{flex-wrap:wrap}
+ .yb-row .info{flex:1 1 160px;min-width:160px}
+ .yb-nums{flex:1 1 100%;margin-left:54px}
+}
+.g-actions{flex-wrap:nowrap}
+.g-actions button,.g-actions a{flex:1 1 auto;min-width:0;padding:8px 6px}
+.g-actions .share-btn{flex:0 0 auto;padding:8px 10px}
+table.train td:last-child{white-space:normal}
 </style><noscript><style>section.panel[hidden]{display:block}</style></noscript><!-- Google tag (gtag.js) - 共用 KDGG 評估 ID，以 hostname 區分站別 -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-X91MT5QYYF"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-X91MT5QYYF');</script>
@@ -356,8 +371,8 @@ if(new Date()>=new Date("2027-01-02T06:00:00+08:00"))document.getElementById("co
 <!-- 公告重點靜態行：與上方跑馬燈同一則公告，手機直接讀重點；到期自動隱藏（低溫至2027/1/2清晨6時） -->
 <div class="announce-points" id="announcePoints" aria-label="公告重點">
 <p class="announce-title">📢 公告重點（不用等跑馬燈）</p>
-<a data-announce-end="2027-07-01T00:00:00+08:00" data-announce-period="生效至2027/6/30" href="https://tpass.gov.tw/esgtms/svc/webui/news-content-detail?seq=107" target="_blank" rel="noopener"><span><b>TPASS 回饋加碼 2%</b>：完成綠色運輸服務平臺註冊＋TPASS 2.0 記名登錄，至 2027/6/30 止，點開官方公告 →</span></a>
-<a data-announce-start="2027-01-01T00:00:00+08:00" data-announce-end="2027-01-02T06:00:00+08:00" data-announce-period="生效至2027/1/2清晨6時" href="https://www.businesstoday.com.tw/article/category/183030/post/202612300077/" target="_blank" rel="noopener"><span><b>低溫特報</b>：1/1 下午到晚上局部恐不到 10 度，白天高溫約 13 至 14 度，鶯歌鳳鳴鄰居出門記得保暖（至 1/2 清晨 6 時）→</span></a>
+<a data-announce-end="2027-07-01T00:00:00+08:00" data-announce-period="生效至2027/6/30" href="https://tpass.gov.tw/esgtms/svc/webui/news-content-detail?seq=107" target="_blank" rel="noopener"><span><b>TPASS 回饋加碼 2%</b>：完成綠色運輸服務平臺註冊＋TPASS 2.0 記名登錄，至 2027/6/30 止，<span class="nowrap">點開官方公告 →</span></span></a>
+<a data-announce-start="2027-01-01T00:00:00+08:00" data-announce-end="2027-01-02T06:00:00+08:00" data-announce-period="生效至2027/1/2清晨6時" href="https://www.businesstoday.com.tw/article/category/183030/post/202612300077/" target="_blank" rel="noopener"><span><b>低溫特報</b>：1/1 下午到晚上局部恐不到 10 度，白天高溫約 13 至 14 度，鶯歌鳳鳴鄰居出門記得保暖<span class="nowrap">（至 1/2 清晨 6 時）→</span></span></a>
 </div>
 <script>
 (function(){
@@ -557,6 +572,11 @@ function tpNow(){
   .formatToParts(new Date()).forEach(x=>o[x.type]=x.value);
  return new Date(Number(o.year),Number(o.month)-1,Number(o.day),Number(o.hour)%24,Number(o.minute),Number(o.second));
 }
+// 明確台北日期 YYYY-MM-DD（offset=1 為明天）：時刻表查詢一律傳明確日期，不用 date=today 字面值，避免跨午夜命中前日快取
+function tpDateKey(offset){
+ const d=tpNow();d.setDate(d.getDate()+(offset||0));
+ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
 function dist(a,b,c,d){const R=6371,x=(c-a)*Math.PI/180,y=(d-b)*Math.PI/180;const h=Math.sin(x/2)**2+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(y/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
 // 已公告停收日（其餘依各點收運日推算：鶯歌週三、週日不收）；有新公告停收日再加進來
 const G_STOP_DATES=new Set(["2027-01-03"]);
@@ -587,6 +607,10 @@ function gNextLabel(s,now){
 function gPendingTonight(s,now){
  return gCollectsOn(s,now)&&gAtTime(s,now,0)>=now;
 }
+function gWaitLabel(diff){
+ if(diff>=120){const h=Math.floor(diff/60),m=diff%60;return "還有約 "+h+" 小時"+(m?" "+m+" 分":"");}
+ return "還有約"+diff+"分鐘";
+}
 function info(s){
  const now=tpNow(),today=now.getDay();
  const types=[["一般垃圾",s[9]],["回收",s[10]],["廚餘",s[11]]];
@@ -596,7 +620,7 @@ function info(s){
  if(todayTypes.length){const t=gAtTime(s,now,0);
   const diff=Math.round((t-now)/60000);
   passed=diff<0;
-  cd=diff>=0?`還有約${diff}分鐘（${s[5]}）`:`今天${s[5]}已過`;}
+  cd=diff>=0?gWaitLabel(diff):`今天${s[5]}已過`;}
  return{todayTypes,cd,passed,nextLabel:(passed||!todayTypes.length)?gNextLabel(s,now):""};
 }
 function card(s,extra=""){
@@ -610,7 +634,7 @@ function card(s,extra=""){
  <div class="muted">收運日：${[["垃圾",s[9]],["回收",s[10]],["廚餘",s[11]]].map(([n,m])=>n+" "+[0,1,2,3,4,5,6].filter(d=>m>>d&1).map(d=>DAY[d]).join("")).join("・")}</div>
  <div class="g-days" aria-label="一般垃圾收運星期">${[0,1,2,3,4,5,6].map(d=>`<span class="tag${s[9]>>d&1?"":" off"}">${DAY[d]}</span>`).join("")}</div>
  <div class="g-actions"><button type="button" aria-pressed="${isFav}" aria-label="${isFav?"取消常用清運點":"加入常用清運點"}：${s[1]}" onclick="toggleFav('${s[1].replace(/'/g,"")}')">${isFav?"★已加入常用":"☆加入常用"}</button>
- <a href="https://www.google.com/maps/search/?api=1&query=${s[3]},${s[4]}" target="_blank" rel="noopener" aria-label="地圖導航到${s[1]}">地圖導航↗</a><button type="button" class="share-btn" data-share-task="garbage" data-share-query-key="garbage" data-share-query-value="${esc(s[1])}" data-share-hash="garbage" data-share-item="${esc(s[1])}" aria-label="複製清運點直達連結：${esc(s[1])}">🔗 複製此點連結</button></div></div>`;
+ <a href="https://www.google.com/maps/search/?api=1&query=${s[3]},${s[4]}" target="_blank" rel="noopener" aria-label="地圖導航到${s[1]}">地圖導航↗</a><button type="button" class="share-btn" data-share-task="garbage" data-share-query-key="garbage" data-share-query-value="${esc(s[1])}" data-share-hash="garbage" data-share-item="${esc(s[1])}" aria-label="複製此點連結：${esc(s[1])}" title="複製此點連結">🔗 分享</button></div></div>`;
 }
 let gOnlyTonight=false,gRenderFn=null;
 function gFilter(list,now){return gOnlyTonight?list.filter(s=>gPendingTonight(s,now||tpNow())):list;}
@@ -622,7 +646,7 @@ function gUpdateTop(){
  top.hidden=false;
  if(pending.length){
   const s=pending[0],diff=Math.max(0,Math.round((gAtTime(s,now,0)-now)/60000));
-  top.innerHTML=`🚛 今晚最近一班（全區表定）：<b>${s[5]}</b> ${s[1]}（${s[2]}）・${diff<=0?"即將到站":"還有約"+diff+"分鐘"}<br><span class="muted">今晚還有 ${pending.length} 個清運點未收，表定時間僅供參考。</span>`;
+  top.innerHTML=`🚛 今晚最近一班（全區表定）：<b>${s[5]}</b> ${s[1]}（${s[2]}）・${diff<=0?"即將到站":gWaitLabel(diff)}<br><span class="muted">今晚還有 ${pending.length} 個清運點未收，表定時間僅供參考。</span>`;
   toggle.hidden=false;
   toggle.textContent=`${gOnlyTonight?"✓ ":""}只看今晚未收點（${pending.length}點）`;
   toggle.setAttribute("aria-pressed",gOnlyTonight?"true":"false");
@@ -702,6 +726,16 @@ setInterval(()=>{
   gRenderFn();
 },60000);
 function fmtTime(v){const m=String(v??"").match(/(\d{1,2}):(\d{2})/);return m?m[1].padStart(2,"0")+":"+m[2]:""}
+function trainStatus(t){
+ if(t.scheduledOnly)return "表定";
+ const delay=Number(t.delay)||0;
+ if(delay>=3){
+  const m=String(t.departure||"").match(/(\d{1,2}):(\d{2})/);
+  if(m){const total=(Number(m[1])*60+Number(m[2])+delay)%1440;
+   return "誤點"+delay+"分（約"+String(Math.floor(total/60)).padStart(2,"0")+":"+String(total%60).padStart(2,"0")+"）";}
+ }
+ return delay>0?"誤點"+delay+"分":"準點";
+}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 const FRESH={};
 function parseDataTime(v){
@@ -717,7 +751,9 @@ function freshHtml(key){
  const base=f.upstream||f.fetched;
  const ageMin=base?(Date.now()-base.getTime())/60000:null;
  const stale=ageMin!==null&&ageMin>f.thresholdMin;
- return `<div class="fresh${stale?" stale":""}" role="status"><span>🕐 ${esc(f.source)}｜官方資料時間：${f.upstream?fmtClock(f.upstream):"未知"}｜本站取得：${fmtClock(f.fetched)}</span>`
+ const tp=tpNow(),tpMins=tp.getHours()*60+tp.getMinutes();
+ const nightEmpty=key==="trainFresh"&&f.empty&&!f.upstream&&tpMins>=5&&tpMins<300;
+ return `<div class="fresh${stale?" stale":""}" role="status"><span>🕐 ${esc(f.source)}｜${nightEmpty?"🌙 目前為夜間無即時車次時段（下方為清晨首班表定）":"官方資料時間："+(f.upstream?fmtClock(f.upstream):"未知")}｜本站取得：${fmtClock(f.fetched)}</span>`
   +(stale?`<span>⚠️ 資料可能較舊（已超過${f.thresholdMin}分鐘），請重新查詢${f.official?"或看官方頁面":""}。</span>`:"")
   +(f.retryId&&!f.hideRetry?`<button type="button" data-fresh-retry="${f.retryId}">🔄 重新查詢</button>`:"")
   +(f.official?`<a href="${f.official[1]}" target="_blank" rel="noopener"${f.hideOfficial?" hidden":""}>${esc(f.official[0])} ↗</a>`:"")+`</div>`;
@@ -726,7 +762,7 @@ function setFresh(key,d,opts){
  opts=opts||{};
  FRESH[key]={upstream:parseDataTime(d.dataUpdatedAt),fetched:parseDataTime(d.updatedAt)||new Date(),
   source:friendlySource(d.source),thresholdMin:opts.thresholdMin||5,retryId:opts.retryId||"",official:opts.official||null,
-  dedicated:!!opts.dedicated};
+  dedicated:!!opts.dedicated,empty:!!opts.empty};
  const host=document.getElementById(key);if(host&&opts.dedicated)host.innerHTML=freshHtml(key);
  return freshHtml(key);
 }
@@ -765,7 +801,8 @@ async function loadLive(path,elId,render,opts){
   let r;try{r=await fetch(path,{signal:ctrl.signal});}finally{clearTimeout(timer);}
   const d=await r.json();
   if(!d.ok)throw new Error(d.message||"即時資料暫時無法取得");
-  const bar=setFresh(opts.freshId||elId,d,Object.assign({},opts,{dedicated:!!opts.freshId}));
+  const emptyTrain=path==="/api/train"&&Array.isArray(d.stations)&&d.stations.every(st=>!st.trains||!st.trains.length);
+  const bar=setFresh(opts.freshId||elId,d,Object.assign({},opts,{dedicated:!!opts.freshId,empty:emptyTrain}));
   if(freshHost)delete freshHost.dataset.updating;
   const staleBox=d.stale?`<div class="state-box state-partial" role="alert"><b>⚠️ 資料暫時無法取得</b><br>${esc(d.message||"以下是稍早的資料，請以官方為準")}</div>`:"";
   el.innerHTML=(opts.freshId?"":bar)+staleBox+render(d);
@@ -790,7 +827,7 @@ document.getElementById("trainBtn").onclick=()=>loadLive("/api/train","trainLive
    return head+`<div class="state-box state-none"><b>🌙 目前沒有班次</b><br>已查到資料，${esc(st.name)}目前沒有即將到離站的列車。</div>`;
   return head+(st.status==="partial"||st.partial?`<div class="state-box state-partial" role="alert"><b>⚠️ 資料不完整</b>：以下班次僅供參考，可能還有其他班次未顯示。</div>`:"")+
   `<table class="train"><tr><th>時間</th><th>方向</th><th>車種/車次</th><th>往</th><th>狀態</th></tr>`+
-  st.trains.map(t=>`<tr><td><b>${esc(fmtTime(t.departure))}</b></td><td>${esc(t.direction)}</td><td>${esc(t.trainType)} ${esc(t.trainNo)}</td><td>${esc(t.ending)}</td><td>${t.scheduledOnly?"表定":t.delay>0?`誤點${t.delay}分`:"準點"}</td></tr>`).join("")+`</table>`;
+  st.trains.map(t=>`<tr><td><b>${esc(fmtTime(t.departure))}</b></td><td>${esc(t.direction)}</td><td>${esc(t.trainType)} ${esc(t.trainNo)}</td><td>${esc(t.ending)}</td><td>${esc(trainStatus(t))}</td></tr>`).join("")+`</table>`;
  }).join(""),{freshId:"trainFresh",retryId:"trainBtn",thresholdMin:5,official:["台鐵官網","https://www.railway.gov.tw/tra-tip-web/tip/tip001/tip112/querybytime"],slowHint:'⏳ 台鐵官方資料較慢，還在查詢中…可先看下方當日時刻表，不用一直等；即時結果出來會自動顯示在這裡。<br><a href="#trainTimetable">先看當日時刻表 ↓</a>'});
 document.getElementById("garbageBtn").onclick=()=>loadLive("/api/garbage-trucks?v=1","garbageLive",d=>
  d.trucks.length?`<h3>🚛 鶯歌區出勤中 ${d.count} 輛</h3>`+d.trucks.map(t=>
@@ -836,8 +873,10 @@ document.querySelectorAll(".route:not(.tt)").forEach(box=>{
    }else if(all.length){
      const nb=all.find(x=>x.nextBusTime);
      etaHtml+=`<p class="muted">目前無即時預估到站${nb?`，下一班表定 ${esc(nb.nextBusTime)}`:"（可能尚未發車或末班已過）"}。下方每站會標狀態，稍後再點開會重新查。</p>`;
+   }else if(de&&de.ok){
+     etaHtml+=`<p class="muted">🚌 官方目前沒有回傳這條路線的即時到站資料（可能尚未發車、末班已過，或官方暫時沒有資料）。下方站序照常顯示，稍後再點開會重新查，也可以看上方官方公車動態。</p>`;
    }else{
-     etaHtml+=`<p class="muted">目前查不到這條路線的即時到站（可能尚未發車、末班已過或暫無資料）。下方為站序，稍後再點開會重新查。</p>`;
+     etaHtml+=`<p class="muted">⚠️ 這條路線的即時到站暫時查不到，這不代表目前沒有班次。下方為站序，稍後再點開會重新查，也可以看上方官方公車動態。</p>`;
    }
    if(!d.ok||!d.directions||!d.directions.length)throw new Error("empty");
    if(window.__yinggeBusStopCache)window.__yinggeBusStopCache(city+":"+route,[...new Set(d.directions.flatMap(x=>x.stops||[]))]);
@@ -880,7 +919,7 @@ document.querySelectorAll(".route:not(.tt)").forEach(box=>{
       return `<li class="${term?"term":""}"><span class="seq">${i+1}</span>${esc(st.name)}${tag}${etaTag(etaFor(st,dir.directionCode))}</li>`;
     }).join("")+`</ol>`;}).join("")+
     `<p class="muted">實際以官方公車動態為準。</p>`;
-   panel.insertAdjacentHTML("afterbegin",`<div class="stop-search"><input type="search" placeholder="在這條路線搜站名，例：鳳鳴" aria-label="在這條路線搜尋站名"><button type="button">找站名</button></div><p class="muted stop-search-msg" aria-live="polite"></p>`);
+   panel.insertAdjacentHTML("afterbegin",`<div class="stop-search"><input type="search" placeholder="搜站名，例：鳳鳴" aria-label="在這條路線搜尋站名"><button type="button">找站名</button></div><p class="muted stop-search-msg" aria-live="polite"></p>`);
    const sIn=panel.querySelector(".stop-search input"),sBtn=panel.querySelector(".stop-search button"),sMsg=panel.querySelector(".stop-search-msg");
    const findStop=q=>{
     q=String(q||"").trim();if(!q)return false;
@@ -906,7 +945,8 @@ document.querySelectorAll(".route.tt").forEach(box=>{
  const loadTT=async()=>{
   panel.innerHTML=`<p class="muted">載入時刻表中…</p>`;
   try{
-   const r=await fetch(`/api/train-timetable?station=${box.dataset.station}&dir=${box.dataset.dir}`);
+   const r=await fetch(`/api/train-timetable?station=${box.dataset.station}&dir=${box.dataset.dir}&date=${tpDateKey(0)}`);
+   if(!r.ok)throw new Error("http "+r.status);
    const d=await r.json();
    if(!d.ok||!d.trains||!d.trains.length)throw new Error("empty");
    const now=new Date();const nowM=now.getHours()*60+now.getMinutes();
@@ -934,17 +974,21 @@ document.querySelectorAll(".route.tt").forEach(box=>{
 });
 
 // 三鶯線依時段動態班距小標（班距推估，非即時到站）
+// 2027 平日國定假日／補假（依行政院人事行政總處 116 年辦公日曆表；跨年需更新此清單）
+const MRT_HOLIDAYS_2027=new Set(["2027-01-01","2027-02-04","2027-02-05","2027-02-08","2027-02-09","2027-02-10","2027-03-01","2027-04-05","2027-04-06","2027-04-30","2027-06-09","2027-09-15","2027-09-28","2027-10-11","2027-10-25","2027-12-24","2027-12-31"]);
 function updateMrtNow(){
  const el=document.getElementById("mrtNow");if(!el)return;
  const now=tpNow(),mins=now.getHours()*60+now.getMinutes(),day=now.getDay();
- const weekend=day===0||day===6;
+ const weekend=day===0||day===6||MRT_HOLIDAYS_2027.has(tpDateKey(0));
  let text;
- if(mins<360)text="🌙 三鶯線目前非營運時段・首班06:00（兩端點）・班距約8分鐘（推估）";
- else if(!weekend&&((mins>=390&&mins<510)||(mins>=1050&&mins<1170)))
-  text=`🚇 現在是平日尖峰時段（${mins<720?"06:30–08:30":"17:30–19:30"}）・班距約6分鐘一班（推估）`;
- else if(weekend)text="🚇 現在是假日時段・班距約8分鐘一班（推估）";
- else text="🚇 現在是離峰時段・班距約8分鐘一班（推估）";
- text+="・末班00:00（兩端點）";
+ if(mins<360)text="🌙 三鶯線目前非營運時段・首班06:00（末班00:00）・白天班距約6–8分鐘（推估）";
+ else{
+  if(!weekend&&((mins>=390&&mins<510)||(mins>=1050&&mins<1170)))
+   text=`🚇 現在是平日尖峰時段（${mins<720?"06:30–08:30":"17:30–19:30"}）・班距約6分鐘一班（推估）`;
+  else if(weekend)text="🚇 現在是假日時段・班距約8分鐘一班（推估）";
+  else text="🚇 現在是離峰時段・班距約8分鐘一班（推估）";
+  text+="・末班00:00（兩端點）";
+ }
  el.textContent=text;
 }
 updateMrtNow();setInterval(updateMrtNow,60000);
@@ -958,8 +1002,8 @@ async function loadMorningTrains(){
  if(!show)return;
  const panel=document.getElementById("train");
  if(panel&&panel.hidden)return; // 沒打開火車區就不查，省額度
- const dateParam=hour>=22?"tomorrow":"today";
- const key=dateParam+"-"+now.getFullYear()+"/"+(now.getMonth()+1)+"/"+now.getDate();
+ const dateParam=tpDateKey(hour>=22?1:0);
+ const key=dateParam;
  if(morningLoadedKey===key)return;
  morningLoadedKey=key;
  const label=hour>=22?"明天清晨前3班":"今天清晨前3班";
@@ -975,6 +1019,7 @@ async function loadMorningTrains(){
    if(attempt>0)await wait300();
    try{
     const r=await fetch(`/api/train-timetable?station=${station}&dir=${dir}&date=${dateParam}`);
+    if(!r.ok)throw new Error("http "+r.status);
     const d=await r.json();
     if(!d.ok||!d.trains)throw new Error("empty");
     const first3=d.trains.filter(x=>{const m=String(x.departure).match(/(\d{1,2}):(\d{2})/);return m&&Number(m[1])>=4;}).slice(0,3);
@@ -1337,11 +1382,11 @@ document.querySelector('nav.tabs button[data-target="train"]').addEventListener(
  const fmtMday=m=>{const x=String(m||"").match(/T(\d{2})(\d{2})/);return x?x[1]+":"+x[2]:""};
  function numCls(v){return v===0?"zero":v<=2?"low":""}
  function row(st,extra){
-  return '<div class="yb-row" data-yb="'+escY(st.sno)+'"><button type="button" class="star-btn" data-fav-id="youbike:'+escY(st.sno)+'" data-fav-label="🚲 '+escY(st.name)+'" aria-label="加入我的常用：🚲 '+escY(st.name)+'" aria-pressed="false">☆</button>'
+  return '<div class="yb-row" data-yb="'+escY(st.sno)+'"><div class="yb-side"><button type="button" class="star-btn" data-fav-id="youbike:'+escY(st.sno)+'" data-fav-label="🚲 '+escY(st.name)+'" aria-label="加入我的常用：🚲 '+escY(st.name)+'" aria-pressed="false">☆</button>'
+  +'<button type="button" class="share-btn" data-share-task="youbike" data-share-query-key="youbike" data-share-query-value="'+escY(st.sno)+'" data-share-hash="youbike" data-share-item="'+escY(st.sno)+'" aria-label="複製 YouBike 站點直達連結：'+escY(st.name)+'" title="複製此站連結">🔗</button></div>'
   +'<div class="info"><div class="nm">'+escY(st.name)+(st.active?"":' <span class="badge">暫停營運</span>')+'</div><div class="addr">'+escY(st.address)+(extra||"")+'</div></div>'
-  +'<button type="button" class="share-btn" data-share-task="youbike" data-share-query-key="youbike" data-share-query-value="'+escY(st.sno)+'" data-share-hash="youbike" data-share-item="'+escY(st.sno)+'" aria-label="複製 YouBike 站點直達連結：'+escY(st.name)+'" title="複製此站連結">🔗</button>'
-  +'<div class="yb-num '+numCls(st.borrow)+'" title="'+(st.borrow===0?"無車可借":st.borrow<=2?"可借偏少":"")+'"><b>'+st.borrow+'</b><span>可借'+(st.borrow===0?" ⚠無車":st.borrow<=2?" ⚠偏少":"")+(st.electric?"・電輔"+st.electric:"")+'</span></div>'
-  +'<div class="yb-num '+numCls(st.return)+'" title="'+(st.return===0?"無位可還":st.return<=2?"可還偏少":"")+'"><b>'+st.return+'</b><span>可還'+(st.return===0?" ⚠無位":st.return<=2?" ⚠偏少":"")+'</span></div></div>';
+  +'<div class="yb-nums"><div class="yb-num '+numCls(st.borrow)+'" title="'+(st.borrow===0?"無車可借":st.borrow<=2?"可借偏少":"")+'"><b>'+st.borrow+'</b><span>可借'+(st.borrow===0?" ⚠無車":st.borrow<=2?" ⚠偏少":"")+(st.electric?"・電輔"+st.electric:"")+'</span></div>'
+  +'<div class="yb-num '+numCls(st.return)+'" title="'+(st.return===0?"無位可還":st.return<=2?"可還偏少":"")+'"><b>'+st.return+'</b><span>可還'+(st.return===0?" ⚠無位":st.return<=2?" ⚠偏少":"")+'</span></div></div></div>';
  }
  function bindStars(){
   document.querySelectorAll('#ybResults .star-btn[data-fav-id]').forEach(st=>{
