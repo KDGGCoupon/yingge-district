@@ -196,6 +196,27 @@ a.btn{min-height:44px;display:flex;align-items:center;justify-content:center}
 #favBtn{min-height:44px}
 @media(max-width:560px){.route-head>.route-toggle{gap:8px;padding:12px 10px}}
 
+/* R3：回頂膠囊置中、搜尋清除只留一個、連結 nowrap/44px、YouBike 合併與警示 */
+#backTop{left:50%;right:auto;bottom:calc(14px + env(safe-area-inset-bottom));width:auto;height:auto;min-width:44px;min-height:44px;padding:10px 18px;border-radius:999px;font-size:15px;font-weight:800;white-space:nowrap;transform:translate(-50%,18px)}
+#backTop.show{transform:translate(-50%,0)}
+#busKw{min-height:44px}
+#busKw::-webkit-search-cancel-button,#busKw::-webkit-search-decoration,#busKw::-webkit-search-results-button,#busKw::-webkit-search-results-decoration{-webkit-appearance:none;appearance:none;display:none}
+#busKwClear{min-height:44px;min-width:44px}
+.cam .row a,.cam-fail .row a{white-space:nowrap}
+.routemap a{white-space:nowrap}
+a[href*="pda5284.gov.taipei"]{display:inline-flex;align-items:center;min-height:44px;padding:0 6px;white-space:nowrap;vertical-align:middle}
+a[href*="ebus.tycg.gov.tw"],a[href="https://e-bus.ntpc.gov.tw/"]{white-space:nowrap}
+.yb-actions{display:flex;gap:8px;margin:8px 0}
+.yb-actions .primary{flex:1;width:auto;min-width:0;margin:0;white-space:nowrap;padding:11px 8px}
+@media(max-width:420px){.yb-actions .primary{font-size:15px;padding:11px 4px}}
+.yb-num{border-radius:10px;padding:4px 6px}
+.yb-num.zero{background:#fdecea;box-shadow:inset 0 0 0 1.5px #c8102e}
+.yb-num.low{background:#fff3e0;box-shadow:inset 0 0 0 1.5px #e67e00}
+.yb-num.zero span{color:#c8102e;font-weight:800}
+.yb-num.low span{color:#9a5200;font-weight:800}
+.slow-hint{background:#fff8e1;border:1.5px solid #e6c65c;color:#6b5200;border-radius:10px;padding:10px 12px;line-height:1.6}
+.slow-hint a{display:inline-flex;align-items:center;min-height:44px;font-weight:800;color:#146c2e;white-space:nowrap}
+
 /* TPASS 通知跑馬燈 */
 .marquee{display:block;background:#ffdf6b;color:#5a3b00;text-decoration:none;overflow:hidden;position:relative;border-bottom:2px solid #e8b93e}
 .marquee[hidden]{display:none}
@@ -209,8 +230,8 @@ a.btn{min-height:44px;display:flex;align-items:center;justify-content:center}
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-X91MT5QYYF"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-X91MT5QYYF');</script>
 </head><body>
-<!-- TPASS 通知跑馬燈：點開官方公告；2027/1/1 自動換 2% 版，2027/7/1 自動消失 -->
-<a class="marquee" id="tpassMarquee" data-announce-end="2027-01-01T08:00:00+08:00" data-announce-period="生效至2027/1/1上午8時" href="https://tpass.gov.tw/esgtms/svc/webui/news-content-detail?seq=107" target="_blank" rel="noopener" aria-label="TPASS 常客回饋加碼通知，點開官方公告">
+<!-- TPASS 通知跑馬燈：點開官方公告；2027/1/1 自動換 2% 版，2027/7/1 00:00 自動消失 -->
+<a class="marquee" id="tpassMarquee" data-announce-end="2027-07-01T00:00:00+08:00" data-announce-period="生效至2027/6/30" href="https://tpass.gov.tw/esgtms/svc/webui/news-content-detail?seq=107" target="_blank" rel="noopener" aria-label="TPASS 常客回饋加碼通知，點開官方公告">
 <span class="marquee-track" id="marqueeTrack"><span class="marquee-text" data-marquee-text></span><span class="marquee-text" data-marquee-text aria-hidden="true"></span></span>
 </a>
 <script>
@@ -221,7 +242,7 @@ var marquee=document.getElementById("tpassMarquee");
 var texts=document.querySelectorAll("[data-marquee-text]");
 var today=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
 var text=null;
-if(new Date()>=new Date("2027-01-01T08:00:00+08:00"))text=null;
+if(new Date()>=new Date("2027-07-01T00:00:00+08:00"))text=null;
 else if(today<"2027-01-01")text=WAVE1;
 else text=WAVE2;
 if(text===null){marquee.hidden=true;return;}
@@ -329,7 +350,7 @@ overlay.querySelector('#favShare').addEventListener('click',function(){trackFav(
 <button class="primary" id="trainBtn">🔄 查即時到離站</button>
 <div id="trainFresh" aria-live="polite"></div>
 <div id="trainLive"><p class="muted">按上面按鈕查鶯歌／鳳鳴即時看板。</p></div>
-<h3 class="grp">🕐 當日時刻表（點開看）</h3>
+<h3 class="grp" id="trainTimetable">🕐 當日時刻表（點開看）</h3>
 <p class="grp-note">發車時間・車種車次・往哪，點開看當日時刻表，黃底為下一班。</p>
 <div class="route tt" data-station="1070" data-dir="north"><button type="button" aria-expanded="false"><span class="code">鶯歌站</span><span class="rname">北上時刻表<span class="ends">往樹林・板橋・臺北・基隆</span></span><span class="chev">時刻表 ▾</span></button><div class="routemap"><p class="muted">載入時刻表中…</p></div></div>
 <div class="route tt" data-station="1070" data-dir="south"><button type="button" aria-expanded="false"><span class="code">鶯歌站</span><span class="rname">南下時刻表<span class="ends">往桃園・中壢・新竹</span></span><span class="chev">時刻表 ▾</span></button><div class="routemap"><p class="muted">載入時刻表中…</p></div></div>
@@ -387,9 +408,8 @@ overlay.querySelector('#favShare').addEventListener('click',function(){trackFav(
 </section>
 <section id="youbike" class="panel" hidden><h2>🚲 YouBike 可借／可還</h2>
 <p class="muted">優先顯示鳳鳴車站、鶯桃福德捷運站周圍，及鳳鳴里・鳳福里・鳳祥里生活圈站點；其他鶯歌站用搜尋或定位找。點站點旁的 ☆ 可加入我的常用站點。</p>
-<button class="primary" id="ybBtn">🔄 查 YouBike 即時借還</button>
+<div class="yb-actions"><button class="primary" id="ybBtn" aria-label="查 YouBike 即時借還">🔄 查即時借還</button><button class="primary" id="ybLocate" aria-label="定位找最近 YouBike 站" style="background:#fff;color:#1a7f4b">📍 定位找最近站</button></div>
 <input id="ybKw" type="search" placeholder="搜站名或路名，例：鳳鳴、福德、老街…">
-<button class="primary" id="ybLocate" style="background:#fff;color:#1a7f4b">📍 定位找最近 YouBike 站</button>
 <div id="ybFresh" aria-live="polite"></div>
 <div id="ybResults"><p class="muted">點上方按鈕查詢可借、可還數量。</p></div>
 <p class="muted">資料來源：新北市政府交通局開放資料（YouBike2.0）。數量隨時變動，到站前以現場與 YouBike 官方為準；電輔車數量含在可借數內另標示。</p>
@@ -507,7 +527,9 @@ document.addEventListener("click",e=>{
 setInterval(()=>{Object.keys(FRESH).forEach(k=>{if(!FRESH[k].dedicated)return;const h=document.getElementById(k);if(h)h.innerHTML=freshHtml(k);});},30000);
 async function loadLive(path,elId,render,opts){
  opts=opts||{};
- const el=document.getElementById(elId);el.innerHTML=`<p class="muted">查詢中…（最多等約10秒，太久會自動顯示備援）</p>`;
+ const el=document.getElementById(elId);el.innerHTML=`<p class="muted" data-loading="1">查詢中…（最多等約10秒，太久會自動顯示備援）</p>`;
+ let slowTimer=null;
+ if(opts.slowHint)slowTimer=setTimeout(()=>{const p=el.querySelector("[data-loading]");if(p){p.className="slow-hint";p.setAttribute("role","status");p.innerHTML=opts.slowHint;}},2000);
  const failHtml=msg=>{
   const last=FRESH[opts.freshId||elId];
   return `<div class="state-box state-unavailable" role="alert"><b>⚠️ 資料暫時無法取得</b><br>${esc(msg)}，這不代表目前沒有班次。請稍後再查，或先用下方班表／官網查詢。`
@@ -524,6 +546,7 @@ async function loadLive(path,elId,render,opts){
   const staleBox=d.stale?`<div class="state-box state-partial" role="alert"><b>⚠️ 資料暫時無法取得</b><br>${esc(d.message||"以下是稍早的資料，請以官方為準")}</div>`:"";
   el.innerHTML=(opts.freshId?"":bar)+staleBox+render(d);
  }catch(e){el.innerHTML=failHtml(e&&e.name==="AbortError"?"查詢等太久，已先停下來":"即時資料暫時無法取得");}
+ if(slowTimer)clearTimeout(slowTimer);
 }
 document.getElementById("trainBtn").onclick=()=>loadLive("/api/train","trainLive",d=>
  d.stations.map(st=>{
@@ -535,7 +558,7 @@ document.getElementById("trainBtn").onclick=()=>loadLive("/api/train","trainLive
   return head+(st.status==="partial"||st.partial?`<div class="state-box state-partial" role="alert"><b>⚠️ 資料不完整</b>：以下班次僅供參考，可能還有其他班次未顯示。</div>`:"")+
   `<table class="train"><tr><th>時間</th><th>方向</th><th>車種/車次</th><th>往</th><th>狀態</th></tr>`+
   st.trains.map(t=>`<tr><td><b>${esc(fmtTime(t.departure))}</b></td><td>${esc(t.direction)}</td><td>${esc(t.trainType)} ${esc(t.trainNo)}</td><td>${esc(t.ending)}</td><td>${t.scheduledOnly?"表定":t.delay>0?`誤點${t.delay}分`:"準點"}</td></tr>`).join("")+`</table>`;
- }).join(""),{freshId:"trainFresh",retryId:"trainBtn",thresholdMin:5,official:["台鐵官網","https://www.railway.gov.tw/tra-tip-web/tip/tip001/tip112/querybytime"]});
+ }).join(""),{freshId:"trainFresh",retryId:"trainBtn",thresholdMin:5,official:["台鐵官網","https://www.railway.gov.tw/tra-tip-web/tip/tip001/tip112/querybytime"],slowHint:'⏳ 台鐵官方資料較慢，還在查詢中…可先看下方當日時刻表，不用一直等；即時結果出來會自動顯示在這裡。<br><a href="#trainTimetable">先看當日時刻表 ↓</a>'});
 document.getElementById("garbageBtn").onclick=()=>loadLive("/api/garbage-trucks?v=1","garbageLive",d=>
  d.trucks.length?`<h3>🚛 鶯歌區出勤中 ${d.count} 輛</h3>`+d.trucks.map(t=>
   `<div class="card"><b>${esc(t.location||"位置回報中")}</b><br><span class="muted">車號 ${esc(t.car)}・回報 ${esc(t.time)}</span>`+
@@ -549,6 +572,7 @@ document.getElementById("busBtn").onclick=()=>loadLive("/api/bus","busLive",d=>
 // 路線圖＋即時到站
 document.querySelectorAll(".route:not(.tt)").forEach(box=>{
  const btn=box.querySelector("button"),panel=box.querySelector(".routemap"),route=box.dataset.route,city=box.dataset.city||"NewTaipei";
+ const official=city==="Taoyuan"?["桃園市公車動態（官方）","https://ebus.tycg.gov.tw/ibusWeb/"]:["新北市公車動態（官方）","https://e-bus.ntpc.gov.tw/"];
  btn.onclick=async()=>{
   const open=box.classList.toggle("open");
   btn.setAttribute("aria-expanded",open);
@@ -562,9 +586,10 @@ document.querySelectorAll(".route:not(.tt)").forEach(box=>{
    let de=null; try{de=re?await re.json():null;}catch(e){}
    const all=(de&&de.ok&&Array.isArray(de.stopsAll))?de.stopsAll:[];
    const live=all.filter(x=>x.minutes!==null&&x.status===0);
-   const upd=de&&de.updatedAt?new Date(de.updatedAt).toLocaleTimeString("zh-TW",{hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false}):"";
-   const official=city==="Taoyuan"?["桃園市公車動態（官方）","https://ebus.tycg.gov.tw/ibusWeb/"]:["新北市公車動態（官方）","https://e-bus.ntpc.gov.tw/"];
-   let etaHtml=`<div class="dir">🚌 即時到站${upd?`・更新 ${esc(upd)}`:""}　<a href="${official[1]}" target="_blank" rel="noopener">${official[0]} ↗</a></div>`;
+   const officialAt=de&&de.dataUpdatedAt?fmtClock(parseDataTime(de.dataUpdatedAt)):"";
+   const fetchedAt=fmtClock(parseDataTime((de&&de.updatedAt)||d.updatedAt)||new Date());
+   const sourceName=friendlySource((de&&de.source)||d.source||"公車動態");
+   let etaHtml=`<div class="fresh" role="status"><span>🕐 ${esc(sourceName)}｜官方資料時間：${officialAt||"未知"}｜本站取得：${fetchedAt}</span><a href="${official[1]}" target="_blank" rel="noopener">${official[0]} ↗</a></div><div class="dir">🚌 即時到站</div>`;
    if(live.length){
      etaHtml+=live.slice().sort((a,b)=>a.minutes-b.minutes).slice(0,8).map(x=>`<span class="tag">${esc(x.stop)} ${esc(x.direction)} ${x.minutes<=1?"即將到站":"約"+x.minutes+"分"}</span>`).join("");
    }else if(all.length){
@@ -574,6 +599,7 @@ document.querySelectorAll(".route:not(.tt)").forEach(box=>{
      etaHtml+=`<p class="muted">目前查不到這條路線的即時到站（可能尚未發車、末班已過或暫無資料）。下方為站序，稍後再點開會重新查。</p>`;
    }
    if(!d.ok||!d.directions||!d.directions.length)throw new Error("empty");
+   if(window.__yinggeBusStopCache)window.__yinggeBusStopCache(city+":"+route,[...new Set(d.directions.flatMap(x=>x.stops||[]))]);
    // 逐站對應：先用 StopUID，再用方向+站名依序配（循環線同名站依出現順序）
    const byUid=new Map(); all.forEach(x=>{if(x.uid)byUid.set(x.uid,x);});
    const used=new Set();
@@ -617,7 +643,7 @@ document.querySelectorAll(".route:not(.tt)").forEach(box=>{
    sIn.addEventListener("keydown",e=>{if(e.key==="Enter")findStop(sIn.value);});
    if(box.dataset.pendingStop){findStop(box.dataset.pendingStop);delete box.dataset.pendingStop;}
   }catch(e){
-   panel.innerHTML=`<div class="state-box state-unavailable" role="alert"><b>⚠️ 站序／即時到站暫時無法取得</b><br>這不代表這條路線沒有班次。請稍後重試，或查官方公車動態。<br><button type="button" class="route-retry">🔄 重新查詢這條路線</button></div>`;
+   panel.innerHTML=`<div class="state-box state-unavailable" role="alert"><b>⚠️ 站序／即時到站暫時無法取得</b><br>這不代表這條路線沒有班次。請稍後重試，或查官方公車動態。<br><span class="muted">本站嘗試取得：${fmtClock(new Date())}</span><br><a href="${official[1]}" target="_blank" rel="noopener">${official[0]} ↗</a><br><button type="button" class="route-retry">🔄 重新查詢這條路線</button></div>`;
    const rb=panel.querySelector(".route-retry");if(rb)rb.onclick=()=>{btn.click();btn.click();};
   }
  };
@@ -972,8 +998,8 @@ document.querySelectorAll(".route.tt").forEach(box=>{
  function row(st,extra){
   return '<div class="yb-row" data-yb="'+escY(st.sno)+'"><button type="button" class="star-btn" data-fav-id="youbike:'+escY(st.sno)+'" data-fav-label="🚲 '+escY(st.name)+'" aria-label="加入我的常用：🚲 '+escY(st.name)+'" aria-pressed="false">☆</button>'
   +'<div class="info"><div class="nm">'+escY(st.name)+(st.active?"":' <span class="badge">暫停營運</span>')+'</div><div class="addr">'+escY(st.address)+(extra||"")+'</div></div>'
-  +'<div class="yb-num '+numCls(st.borrow)+'"><b>'+st.borrow+'</b><span>可借'+(st.electric?"・電輔"+st.electric:"")+'</span></div>'
-  +'<div class="yb-num '+numCls(st.return)+'"><b>'+st.return+'</b><span>可還</span></div></div>';
+  +'<div class="yb-num '+numCls(st.borrow)+'" title="'+(st.borrow===0?"無車可借":st.borrow<=2?"可借偏少":"")+'"><b>'+st.borrow+'</b><span>可借'+(st.borrow===0?" ⚠無車":st.borrow<=2?" ⚠偏少":"")+(st.electric?"・電輔"+st.electric:"")+'</span></div>'
+  +'<div class="yb-num '+numCls(st.return)+'" title="'+(st.return===0?"無位可還":st.return<=2?"可還偏少":"")+'"><b>'+st.return+'</b><span>可還'+(st.return===0?" ⚠無位":st.return<=2?" ⚠偏少":"")+'</span></div></div>';
  }
  function bindStars(){
   document.querySelectorAll('#ybResults .star-btn[data-fav-id]').forEach(st=>{
@@ -1014,14 +1040,14 @@ document.querySelectorAll(".route.tt").forEach(box=>{
    const r=await fetch("/api/youbike?v=1");const d=await r.json();
    if(!d.ok||!d.stations||!d.stations.length)throw new Error("empty");
    STATIONS=d.stations;
-   setFresh("ybFresh",d,{thresholdMin:12,retryId:"ybBtn",dedicated:true});
+   setFresh("ybFresh",d,{thresholdMin:12,dedicated:true});
    renderDefault();
    if(scrollSno)scrollToStation(scrollSno);
   }catch(e){
    const last=FRESH.ybFresh||null;
    box.innerHTML='<div class="state-box state-unavailable" role="alert"><b>⚠️ YouBike 資料暫時無法取得</b><br>請稍後再點一次查詢。'
     +(last?'<br>最後一次成功取得：'+fmtClock(last.fetched)+'（官方資料時間：'+(last.upstream?fmtClock(last.upstream):"未知")+'），不會把舊資料當成即時資料。':"")
-    +'<br><button type="button" data-fresh-retry="ybBtn">🔄 重新查詢</button></div>';
+    +'<br>請按上方「🔄 查即時借還」再查一次。</div>';
   }finally{loading=false;}
  };
  function scrollToStation(sno){
@@ -1057,7 +1083,9 @@ document.querySelectorAll(".route.tt").forEach(box=>{
 })();
 </script>
 <script>
-// 公車路線／站名搜尋：編號、路線名、分類先即時比對；站名再逐批查各路線站序（去重、標分類）
+// 公車路線／站名搜尋：本地索引比對（站名索引內嵌＋瀏覽器快取），搜尋不打 API，避免一次查 22 條路線
+// 站名索引建立：2027-01-01 依各路線站序彙整；點開路線查到新站序時會更新瀏覽器快取，展開頁仍以即時站序為準
+const BUS_STOP_INDEX={"NewTaipei:F651":["鶯歌火車站","成功街口","高明寺","阿南坑","阿四坑","牛灶坑","北鶯公園","東鶯里辦公處","鐵橋下","鶯歌郵局","南鶯國慶115巷口","加油站","東陽宮","尖山公園","尖山路181號","尖山活動中心","尖山路300-3號","麗新社區","高職西街","鶯歌高職","亞洛美精靈國度觀光工廠","宏洲磁磚觀光工廠","中正三路291巷口","二橋活動中心","中正三路406巷","邱厝巷","鄭厝巷","鄭厝巷口","二甲里辦公處","二甲里高速公路橋下","國中街","安家凱薩","尖山國中"],"NewTaipei:F652":["鶯歌區公所","中國砂輪","林長壽圖書館","中山路249巷","中山路292號","余厝巷口","大湖路148號","飛龍公司","名湖社區","湖山分駐所","大湖路與湖山路口","大同社區","大湖路542號","大湖路590巷巷口","國際路口","香賓街口","朝陽街口","大湖路700巷巷口","台北監獄","鳳鳴火車站","南鶯國慶115巷口","文化路140號","陶瓷博物館","文化路254號","三鶯路47號","三鶯福德宮","恩主公醫院","文化路417號","文化路351號","鶯歌郵局"],"NewTaipei:F653":["鶯歌火車站","林長壽圖書館","中山路249巷","中山路292號","余厝巷口","大湖路148號","名湖社區","鶯歌幼兒園","大湖路358號","中湖街70號","三湖宮","東湖里辦公處","池塘邊","大竹圍","湖山分駐所","大湖路與湖山路口","大同社區","湖山路土地公廟","國際二路6巷巷口","國際二路22號","香賓街口","朝陽街口","大湖路700巷巷口","台北監獄","鳳鳴火車站","西湖街225號","中山高架橋橋頭","育樂街口","惠隆宮","建國國小","光明街與國慶街口"],"NewTaipei:F655":["鶯歌區公所","林長壽圖書館","中山路249巷","中山路292號","余厝巷口","大湖路148號","名湖社區","鶯歌幼兒園","大湖路358號","中湖街70號","大竹圍","長庚醫院(分院)","長庚醫院"],"NewTaipei:F656":["鶯歌火車站","南鶯國慶115巷口","三號公園南興宮","同慶里活動中心","鶯歌國中","建國路與鶯桃路口","永昌里","農會(永昌里)","昌福國小","鶯桃路182巷口","永吉街口","捷運永吉公園站","福安街口","鶯桃鳳鳴路口","鳳鳴國中(永和街口)","鳳鳴活動中心","鳳鳴國小","永和街174巷","鳳鳴火車站","鳳福鳳三路口","鳳福公園","鳳吉一街94號","鶯桃路二段27號","鶯桃路668巷口","金金戲院","捷運鶯桃福德站(鶯桃路)","鳳鳴街口","永吉國小","鶯桃路285巷41號"],"NewTaipei:F657":["昌福國小","鶯桃路182巷口","永吉街口","捷運永吉公園站","福安街口","鶯桃鳳鳴路口","鳳鳴國中(永和街口)","鳳鳴活動中心","鳳鳴國小","永和街174巷","鳳鳴火車站","鳳福鳳三路口","鳳福公園","鳳吉一街94號","鶯桃路二段27號","鶯桃路668巷口","鶯歌路口","大同社區","長庚醫院(分院)","長庚醫院","金金戲院","捷運鶯桃福德站(鶯桃路)","鳳鳴街口"],"NewTaipei:702":["三峽一站","三峽國小(三峽國民運動中心)","新興街口","三峽老街(民生街)","復興路","三峽國中","三峽國中一","捷運臺北大學站(復興大勇路口)","恩主公醫院","客家文化園區","陶瓷博物館","中鶯","鶯歌區公所","鶯歌火車站","北鶯社區","高明寺","牛灶坑","茶山","阿南坑","風路坑","樂山","淨律寺","山佳","中洲街口","山佳國小","東山","南樹林火車站","東昇福德宮","東昇公園","中山備前街口","樹林仁愛醫院","育英街口(天主堂)","樹林後火車站","中山路口","濟安宮(保安街)","沙崙國小(大觀路)","沙崙里","福安里","力行新村","板橋榮家","中山實小","國立臺灣藝術大學","大觀國小","接雲寺","林家花園","北門街(黃石市場)","捷運府中站(府中路)","萬坪公園","新北板橋公車站","吉祥寺","樂山一","阿四坑","中國砂輪","文昌街口","國慶街","文化路"],"NewTaipei:731":["客家文化園區正門","陶瓷博物館","建國路","三號公園南興宮","同慶里活動中心","鶯歌國中","鶯歌國中游泳池","捷運國華站","育樂街口","育智路口","光明街與國慶街口","文昌街口","南鶯國慶115巷口","鶯歌火車站","北鶯社區","成功街口","三鶯轉運站","捷運鶯歌車站(新北市美術館)"],"NewTaipei:851":["三峽二站","姑娘廟","大義路口","學成大雅路口","大成學勤路口","森林公園","大學風呂(學勤路)","北大高中(大義路)","鼎禮社區","大學學勤路口","臺北大學正門","大學學成路口","學成路","龍恩公園","臺北大學宿舍","捷運臺北大學站(復興大勇路口)","恩主公醫院","客家文化園區","陶瓷博物館","中鶯","鶯歌火車站","文昌街口","國慶街","加油站","東陽宮","尖山公園","尖山路181號","尖山活動中心","尖山路與國中街口","尖山路300-3號","麗新社區","二橋國小","鶯歌高職","亞洛美精靈國度觀光工廠","宏洲磁磚觀光工廠","中正三路291巷口","二橋活動中心","中正三路406巷","邱厝巷","福德橋","頂橋頭","三口坡","國中街","安家凱薩","尖山國中","北大高中"],"NewTaipei:917":["捷運鶯歌車站(新北市美術館)","三鶯轉運站","鶯歌火車站","中國砂輪","文昌街口","建國路","三號公園南興宮","建國國小","光明街與國慶街口","國慶街","陶瓷博物館","客家文化園區正門","隆恩街","鼎禮社區","北大高中","學府大雅路口","學府大成路口","柑園市民活動中心","中央路三段","捷運永寧站","忠義路口","震安宮","中華路口","客家文化園區","南鶯國慶115巷口","鶯歌區公所"],"NewTaipei:939副":["捷運鶯歌車站(新北市美術館)","三鶯轉運站","北鶯社區","鶯歌火車站","鶯歌區公所","中國砂輪","文昌街口","國慶街","陶瓷博物館","學勤路","大學風呂(學勤路)","森林公園","桃子腳國中小","上善若水社區","敦化和平路口","成功國宅","大安國中","信義敦化路口","仁愛國中(外交學院)","仁愛安和路口","仁愛國泰醫院","仁愛延吉街口","仁愛光復路口","國父紀念館","市政府(市府)","市政府(松高)","興雅國中","松壽路口","市政府(松壽)","市議會","鳳雛公園","恩主公醫院","中鶯"],"NewTaipei:981":["三峽二站","姑娘廟","大義路口","學成大雅路口","大成學勤路口","森林公園","大學風呂(學勤路)","海洋公園","學勤路","臺北大學正門","大學學成路口","龍埔國小","龍埔","捷運三峽站(國家教育研究院)","三峽","三峽老街(復興路)","復興路","三峽國中","三峽國中一","捷運臺北大學站(復興大勇路口)","恩主公醫院","客家文化園區","捷運鶯歌車站(新北市美術館)","三鶯轉運站","陶瓷博物館","中鶯","鶯歌火車站","北鶯社區","中國砂輪","光明街與國慶街口","育智路口","育樂街口","昌福國小","永智街口","永吉街口","捷運永吉公園站","福安街口","鶯桃鳳鳴路口","鳳鳴街口","捷運鶯桃福德站(鶯桃路)","鶯歌路口","鳳鳴國小(鶯歌路口)","鳳鳴龍三路口","鳳福路","鳳鳴火車站","鳳鳴公園","鶯歌區公所","文昌街口","國慶街"],"Taoyuan:265":["桃園巨蛋","萬壽山鶯路口","東山里","桃園公車站","建國路口","大林延平路口","長安街口","宋天宮","大林寺","桃鶯大誠路口","大灣店","桃鶯樹仁二街口","住都飯店","固特異","天台社區","三元市場","興隆街口","金金戲院","捷運鶯桃福德站(鶯桃路)","鳳鳴街口","福安街口","捷運永吉公園站","永吉街口","永智街口","永昌里","鶯歌國中游泳池","三號公園南興宮","建國路","南鶯國慶115巷口","鶯歌火車站","鶯桃鳳鳴路口","祥儀機器人夢工廠","桃鶯路口","聖保祿醫院","桃花園飯店","民生成功路口","東門國小","中央街口(成功路二段)","地方稅務局","體育館(北科附工)"],"Taoyuan:5101":["大溪總站","大溪老街","觀音寺","栗子園","長崎腳","缺子","瑞興","吳厝","下崁","五甲","大鶯路七張福德宮","永安橋","公館","排水橋","埔尾","中興國小","中新","中新派出所","咸豐","福德橋","中正三路406巷","二橋活動中心","頂橋頭","三口坡","鶯歌高職","二橋國小","二橋","麗新社區","尖山路300號","尖山路與國中街口","尖山活動中心","尖山路181號","尖山公園","東陽宮","加油站","南鶯國慶115巷口","中鶯","鶯歌區公所","鶯歌火車站","國慶街","尖山路300-3號","新街尾"],"Taoyuan:266":[],"Taoyuan:267":["溪濱公園","建德長興路口","建德興豐路口(G01)","深耕十期社區","豐德中正路口","興仁里","八德區公所(三元宮)","八德教養院","崙子路口","崙子","建國仁德一路口","大雅新城","大庄","富榮","大千社區","建國大勤街口","藝墅天地","打鐵店","建國公園","大湳站(G04)","陸光四村","介壽大智路口","大義里","大成龍門社區","八德轉運站","捷運鶯桃福德站(福德一路)","鳳鳴國小(鶯歌路口)","鳳鳴火車站","建國大成街口"],"Taoyuan:T122":["八德轉運站","捷運鶯桃福德站(福德一路)","鳳鳴國中(永和街口)","鳳鳴國小(鶯歌路口)","鳳鳴火車站","鳳福公園","鳳吉一街94號","廣行宮","東勇街400巷","國產社區","大千公園","大智公園路口","大義里","大成龍門社區"],"NewTaipei:捷運鶯桃福德站-銘傳大學(桃園校區)":["捷運鶯桃福德站","鳳鳴火車站","銘傳資管大樓","銘傳設計大樓","銘傳郵政代辦所"],"Taoyuan:103A":["桃園總站","建國國小","桃園婦女館","延平路口","福豐國中(樹仁二街)","建新公園","白蘭社區","新加坡社區","國產社區","大成龍門社區","大義里","陸光四村","大湳站(G04)","和平路口","香榭儷舍","大成國中(和平路)","惠爾得公司","西坡路口","大安活動中心","大安國小","八德轉運站","捷運鶯桃福德站(福德一路)","大草厝"],"Taoyuan:T120":["八德轉運站","大成龍門社區","大千公園","陸光四村","陸光活動中心","福國北街","景雲新村","大湳市場","和平路口","香榭麗舍","大成國中(和平路)","惠爾得公司","西坡路口","指玄街口","榮興路189巷","八德生態公園","竹篙厝","興豐中油站","瑞聯社區","中華神學院","和平社區活動中心","和平路772巷","大草厝","捷運鶯桃福德站(福德一路)","鳳鳴國中(永和街口)"],"Taoyuan:L115":[],"Taoyuan:L117":[]};
 (function(){
  const section=document.getElementById("bus"),input=document.getElementById("busKw"),
        clearBtn=document.getElementById("busKwClear"),out=document.getElementById("busSearchResults");
@@ -1079,19 +1107,30 @@ document.querySelectorAll(".route.tt").forEach(box=>{
   byKey.get(key).cats.add(cat);
  });
  const routes=[...byKey.values()];
- let timer=null,searchSeq=0;
+ const BUS_CACHE_KEY="yinggeBusStopsV1",BUS_CACHE_TTL=7*24*60*60*1000;
+ let cachedStops={};
+ try{const c=JSON.parse(localStorage.getItem(BUS_CACHE_KEY)||"null");if(c&&c.routes&&Date.now()-c.savedAt<BUS_CACHE_TTL)cachedStops=c.routes;}catch(e){}
+ routes.forEach(r=>{r.stops=cachedStops[r.key]||BUS_STOP_INDEX[r.key]||null;r.stopsTried=!!(r.stops&&r.stops.length);});
+ function saveBusCache(){
+  try{const routesObj={};routes.forEach(r=>{if(r.stops&&r.stops.length)routesObj[r.key]=r.stops;});
+  localStorage.setItem(BUS_CACHE_KEY,JSON.stringify({savedAt:Date.now(),routes:routesObj}));}catch(e){}
+ }
+ // 點開路線取得即時站序後，順手更新本地索引快取（下次搜尋直接本地比對）
+ window.__yinggeBusStopCache=(key,stops)=>{
+  const r=byKey.get(key);
+  if(r&&Array.isArray(stops)&&stops.length){r.stops=stops;r.stopsTried=true;saveBusCache();}
+ };
  function matchOf(r,q){
   const ql=q.toLowerCase();
   const hitStop=r.stops?r.stops.find(n=>n.includes(q)):null;
   const hit=(r.code+" "+r.route+" "+r.name+" "+r.ends+" "+[...r.cats].join(" ")).toLowerCase().includes(ql)||!!hitStop;
   return hit?{r,hitStop}:null;
  }
- function render(q,checking){
+ function render(q){
   if(!q){out.innerHTML="";clearBtn.hidden=true;return;}
   clearBtn.hidden=false;
   const hits=routes.map(r=>matchOf(r,q)).filter(Boolean);
   let html="";
-  if(checking)html+='<p class="muted" role="status">正在查各路線站名…先顯示已找到的結果。</p>';
   if(hits.length){
    html+='<h3 class="grp">搜尋結果（'+hits.length+'條路線）</h3>'+hits.map(({r,hitStop})=>
     '<button type="button" class="bus-result" data-bus-key="'+escB(r.key)+'"'+(hitStop?' data-hit-stop="'+escB(hitStop)+'"':"")
@@ -1100,7 +1139,7 @@ document.querySelectorAll(".route.tt").forEach(box=>{
     +[...r.cats].map(c=>'<span class="cat">'+escB(c)+'</span>').join("")
     +(hitStop?'<span class="hit-stop">停靠：'+escB(hitStop)+'</span>':"")
     +'</button>').join("");
-  }else if(!checking){
+  }else{
    html+='<div class="state-box state-none" role="status"><b>查不到「'+escB(q)+'」</b><br>換路線編號（如 981）、路線名或站名（如 鳳鳴）試試，或按「✕ 清除」看全部路線。</div>';
   }
   out.innerHTML=html;
@@ -1117,32 +1156,10 @@ document.querySelectorAll(".route.tt").forEach(box=>{
    }
   });
  }
- async function fetchStops(q,seq){
-  const todo=routes.filter(r=>!r.stopsTried);
-  if(!todo.length)return;
-  render(q,true);
-  for(let i=0;i<todo.length;i+=4){
-   if(seq!==searchSeq)return;
-   await Promise.all(todo.slice(i,i+4).map(async r=>{
-    r.stopsTried=true;
-    try{
-     const res=await fetch("/api/bus-stops?route="+encodeURIComponent(r.route)+"&city="+r.city+"&v=eta2");
-     const d=await res.json();
-     if(d&&d.ok&&d.directions)r.stops=[...new Set(d.directions.flatMap(x=>x.stops||[]))];
-     else r.stopsTried=false;
-    }catch(e){r.stopsTried=false;}
-   }));
-   if(seq!==searchSeq)return;
-   render(q,i+4<todo.length);
-  }
- }
  input.addEventListener("input",()=>{
-  const q=input.value.trim();const seq=++searchSeq;
-  clearTimeout(timer);
-  render(q,false);
-  if(q.length>=2&&!routes.some(r=>r.code.toLowerCase()===q.toLowerCase()))timer=setTimeout(()=>fetchStops(q,seq),350);
+  render(input.value.trim());
  });
- clearBtn.onclick=()=>{input.value="";searchSeq++;clearTimeout(timer);render("",false);input.focus();};
+ clearBtn.onclick=()=>{input.value="";render("");input.focus();};
 })();
 </script>
 <script>
@@ -1155,21 +1172,22 @@ document.querySelectorAll(".route.tt").forEach(box=>{
  });
 })();
 </script>
-<button id="backTop" type="button" aria-label="回到最上方" title="回到最上方">⬆</button>
+<button id="backTop" type="button" aria-label="回到最上方" title="回到最上方">⬆ 回到最上方</button>
 <script>
-// 回頂鈕：縮小貼右下安全距離；往下滑時隱藏，停住才淡入，不遮狀態欄與地圖連結
+// 回頂鈕方案A：底部置中膠囊；往上滑才浮現，往下滑/停留逾時自動收起，不遮到站與按鈕
 (function(){
  var b=document.getElementById("backTop"),lastY=window.scrollY,timer=null;
- function show(){if(window.scrollY>600)b.classList.add("show");}
- function hide(){b.classList.remove("show");}
+ function hide(){b.classList.remove("show");clearTimeout(timer);}
+ function show(){b.classList.add("show");clearTimeout(timer);timer=setTimeout(hide,2600);}
  window.addEventListener("scroll",function(){
   var y=window.scrollY;
-  if(y<=600){hide();}
-  else if(y>lastY+4){hide();}
+  if(y<=600)hide();
+  else if(y<lastY-4)show();
+  else if(y>lastY+4)hide();
   lastY=y;
-  clearTimeout(timer);timer=setTimeout(show,350);
  },{passive:true});
  b.addEventListener("click",function(){
+  hide();
   var reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   window.scrollTo({top:0,behavior:reduce?"auto":"smooth"});
  });
