@@ -859,7 +859,7 @@ function updateMrtNow(){
   text=`🚇 現在是平日尖峰時段（${mins<720?"06:30–08:30":"17:30–19:30"}）・班距約6分鐘一班（推估）`;
  else if(weekend)text="🚇 現在是假日時段・班距約8分鐘一班（推估）";
  else text="🚇 現在是離峰時段・班距約8分鐘一班（推估）";
- if(mins>=1320)text+="・末班00:00（兩端點）";
+ text+="・末班00:00（兩端點）";
  el.textContent=text;
 }
 updateMrtNow();setInterval(updateMrtNow,60000);
