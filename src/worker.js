@@ -511,6 +511,10 @@ async function handleYouBike() {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    // 落地頁無尾斜線一律 301 到有尾斜線版（與 canonical/sitemap 一致，保留 query）
+    if (["/fengming-train", "/yingge-train", "/yingge-garbage", "/yingge-youbike", "/yingge-bus"].includes(url.pathname)) {
+      return Response.redirect(url.origin + url.pathname + "/" + url.search, 301);
+    }
     if (!url.pathname.startsWith("/api/")) {
       return env.ASSETS.fetch(request);
     }

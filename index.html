@@ -28,8 +28,11 @@
 <meta name="apple-mobile-web-app-title" content="鶯歌生活圈">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/assets/icon.svg">
+<link rel="icon" href="/assets/icon-192.png" type="image/png" sizes="192x192">
+<link rel="icon" href="/assets/icon-512.png" type="image/png" sizes="512x512">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" sizes="180x180">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"鶯歌鳳鳴交通生活圈","alternateName":"鶯歌生活圈","url":"https://yingge.kdggcoupon.com/","inLanguage":"zh-Hant","description":"鶯歌鳳鳴在地生活查詢：台鐵鶯歌/鳳鳴站即時與時刻表、公車與免費新巴士、三鶯線捷運、垃圾車清運點與時間、YouBike可借可還、主要道路即時影像。"}</script>
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:#f6f8f6;color:#222}
@@ -322,7 +325,7 @@ if(new Date()>=new Date("2027-01-02T06:00:00+08:00"))document.getElementById("co
 })();
 </script>
 <header>
-<div class="hero" id="hero" role="img" aria-label="鶯歌鳳鳴卡通表頭圖"><img id="heroFengming" class="hero-on" src="assets/header-fengming.jpg" alt="" aria-hidden="true"><img id="heroYingge" src="assets/header-yingge.jpg" alt="" aria-hidden="true"></div>
+<div class="hero" id="hero"><img id="heroFengming" class="hero-on" src="assets/header-fengming.jpg" alt="鳳鳴車站卡通表頭圖，鶯歌鳳鳴交通生活圈"><img id="heroYingge" src="assets/header-yingge.jpg" alt="鶯歌車站卡通表頭圖，鶯歌鳳鳴交通生活圈"></div>
 <div class="title"><h1>🏺 鶯歌鳳鳴交通生活圈</h1><p>Yingge Fengming・給鶯歌鳳鳴鄰居的生活查詢</p></div>
 <div class="sister">
 <a href="https://kdggcoupon.com">🍗 肯德基優惠 KDGG</a>
@@ -915,18 +918,27 @@ async function loadMorningTrains(){
  const label=hour>=22?"明天清晨前3班":"今天清晨前3班";
  host.innerHTML=`<div class="morning"><h3>🌅 ${label}</h3><p class="muted">載入清晨時刻表中…</p></div>`;
  const combos=[["1070","north","鶯歌北上"],["1070","south","鶯歌南下"],["1075","north","鳳鳴北上"],["1075","south","鳳鳴南下"]];
- const rows=[];
- for(const[station,dir,name]of combos){
-  try{
-   const r=await fetch(`/api/train-timetable?station=${station}&dir=${dir}&date=${dateParam}`);
-   const d=await r.json();
-   if(!d.ok||!d.trains)throw new Error("empty");
-   const first3=d.trains.filter(x=>{const m=String(x.departure).match(/(\d{1,2}):(\d{2})/);return m&&Number(m[1])>=4;}).slice(0,3);
-   rows.push(`<div class="row"><b>${name}</b><span>${first3.length?first3.map(x=>`${esc(fmtTime(x.departure))} ${esc(x.trainType)}${esc(x.trainNo)}`).join("・"):"暫無資料"}</span></div>`);
-  }catch(e){
-   rows.push(`<div class="row"><b>${name}</b><span>暫時無法取得，請看下方當日時刻表</span></div>`);
+ const rows=[];let okCount=0;
+ const wait300=()=>new Promise(r=>setTimeout(r,300));
+ for(let i=0;i<combos.length;i++){
+  const[station,dir,name]=combos[i];
+  if(i>0)await wait300(); // 逐組間隔300ms，不撞限流
+  let done=false;
+  for(let attempt=0;attempt<2&&!done;attempt++){ // 失敗重試1次
+   if(attempt>0)await wait300();
+   try{
+    const r=await fetch(`/api/train-timetable?station=${station}&dir=${dir}&date=${dateParam}`);
+    const d=await r.json();
+    if(!d.ok||!d.trains)throw new Error("empty");
+    const first3=d.trains.filter(x=>{const m=String(x.departure).match(/(\d{1,2}):(\d{2})/);return m&&Number(m[1])>=4;}).slice(0,3);
+    rows.push(`<div class="row"><b>${name}</b><span>${first3.length?first3.map(x=>`${esc(fmtTime(x.departure))} ${esc(x.trainType)}${esc(x.trainNo)}`).join("・"):"暫無資料"}</span></div>`);
+    okCount++;done=true;
+   }catch(e){
+    if(attempt===1)rows.push(`<div class="row"><b>${name}</b><span>暫時無法取得，請看下方當日時刻表</span></div>`);
+   }
   }
  }
+ if(!okCount)morningLoadedKey=""; // 全失敗不鎖定，下個30秒排程再試
  host.innerHTML=`<div class="morning"><h3>🌅 ${label}</h3>${rows.join("")}<p class="muted">清晨首班起算，實際以台鐵公告為準。</p></div>`;
 }
 loadMorningTrains();setTimeout(loadMorningTrains,600);setTimeout(loadMorningTrains,2500);setInterval(loadMorningTrains,30000);
