@@ -1260,7 +1260,7 @@ async function handleTrainTimetable(env, ctx, url) {
     .sort((a,b) => (depMins(a.departure) ?? 9999) - (depMins(b.departure) ?? 9999));
   // 查得到請求卻一班都沒有（北上時刻表曾空白）：視為資料暫時無法取得，不回空白時刻表
   if (!trains.length) return { ok:false, status:"unavailable", error:"timetable_unavailable", message:"時刻表資料暫時無法取得，請稍後再試", date, station:st.name, direction, partial:true, count:0, trains:[] };
-  return { ok:true, status: okCount < dests.length ? "partial" : "ok", source:"臺鐵每日時刻表", date, station:st.name, direction, partial: okCount < dests.length, count:trains.length, trains };
+  return { ok:true, status: okCount < dests.length ? "partial" : "ok", source:"臺鐵每日時刻表", date, station:st.name, direction, partial: okCount < dests.length, count:trains.length, trains, updatedAt: new Date().toISOString() };
 }
 
 // 逐路線到站快取：TDX 免費額度每分鐘次數有限，/api/bus 一次查六線很容易撞限流，
@@ -1463,6 +1463,68 @@ async function handleYouBike() {
   };
 }
 
+// SEO P0：記錄各動態服務「最近一次成功向官方來源取得資料」的時間（只記成功、不用部署/載入時間冒充），
+// 首頁與落地頁初始 HTML 由 Worker 注入；沒有紀錄時頁面顯示暫無，失敗不覆寫最後成功時間。
+const LAST_SUCCESS_KEY = new Request("https://yingge-cache.local/last-success-v1");
+function parseSourceTime(v) {
+  if (!v) return null;
+  let t = Date.parse(v);
+  if (!isNaN(t)) return new Date(t);
+  const m = String(v).match(/^(\d{4})-?(\d{2})-?(\d{2})[T ]?(\d{2}):?(\d{2}):?(\d{2})?/);
+  return m ? new Date(`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6] || "00"}+08:00`) : null;
+}
+async function recordLastSuccess(ctx, kind, data) {
+  if (!kind || !data || data.ok === false || data.stale) return;
+  const upstream = parseSourceTime(data.dataUpdatedAt);
+  const fetched = parseSourceTime(data.updatedAt);
+  const at = upstream || fetched;
+  if (!at) return;
+  const run = (async () => {
+    let all = {};
+    try { const hit = await caches.default.match(LAST_SUCCESS_KEY); if (hit) all = await hit.json(); } catch (e) {}
+    const prev = all[kind] && parseSourceTime(all[kind].at);
+    if (prev && prev >= at) return;
+    all[kind] = { at: at.toISOString(), upstream: !!upstream };
+    await caches.default.put(LAST_SUCCESS_KEY, new Response(JSON.stringify(all), {
+      headers: { "content-type": "application/json", "cache-control": "public, max-age=604800" },
+    }));
+  })();
+  if (ctx) ctx.waitUntil(run); else await run;
+}
+function fmtTaipeiTime(d) {
+  return d.toLocaleString("zh-TW", { timeZone: "Asia/Taipei", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
+}
+const SUMMARY_PATHS = ["/", "/index.html", "/fengming-train/", "/yingge-train/", "/yingge-bus/", "/yingge-garbage/", "/yingge-youbike/"];
+async function serveSummaryPage(request, env) {
+  const res = await env.ASSETS.fetch(request);
+  if (request.method !== "GET" || !res.ok) return res;
+  const fallback = res.clone();
+  try {
+    let html = await res.text();
+    if (!html.includes("data-last-success")) return new Response(html, { status: res.status, headers: res.headers });
+    let all = {};
+    try { const hit = await caches.default.match(LAST_SUCCESS_KEY); if (hit) all = await hit.json(); } catch (e) {}
+    for (const kind of ["train", "bus", "garbage", "youbike"]) {
+      const rec = all[kind];
+      const at = rec && parseSourceTime(rec.at);
+      if (!at) continue; // 無紀錄保留頁面「暫無成功更新紀錄」
+      const text = `${fmtTaipeiTime(at)}（台灣時間${rec.upstream ? "，官方資料時間" : "，本站成功取得時間"}）`;
+      html = html.replace(
+        new RegExp(`<span data-last-success="${kind}" data-last-success-at="">[^<]*</span>`),
+        `<span data-last-success="${kind}" data-last-success-at="${at.toISOString()}">${text}</span>`
+      );
+    }
+    const headers = new Headers(res.headers);
+    headers.delete("content-length");
+    headers.delete("etag");
+    headers.set("cache-control", "no-cache, must-revalidate");
+    return new Response(html, { status: res.status, headers });
+  } catch (e) {
+    return fallback;
+  }
+}
+const API_KIND = { "/api/train": "train", "/api/train-timetable": "train", "/api/bus": "bus", "/api/bus-stops": "bus", "/api/bus-eta": "bus", "/api/garbage-trucks": "garbage", "/api/youbike": "youbike" };
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -1472,6 +1534,9 @@ export default {
     }
     const img = IMAGES[url.pathname];
     if (img) return imageResponse(img);
+    if (SUMMARY_PATHS.includes(url.pathname) && (request.method === "GET" || request.method === "HEAD")) {
+      return serveSummaryPage(request, env);
+    }
     if (!url.pathname.startsWith("/api/")) {
       return env.ASSETS.fetch(request);
     }
@@ -1484,9 +1549,13 @@ export default {
       const cache = caches.default;
       const cacheKey = new Request(url.toString(), { method: "GET" });
       const cached = await cache.match(cacheKey);
-      if (cached) return cached;
+      if (cached) {
+        ctx.waitUntil(cached.clone().json().then(d => recordLastSuccess(ctx, isYb ? "youbike" : "garbage", d)).catch(() => {}));
+        return cached;
+      }
       try {
         const data = isYb ? await handleYouBike() : await handleGarbageTrucks();
+        recordLastSuccess(ctx, isYb ? "youbike" : "garbage", data);
         const res = json(data, 200, { "cache-control": `public, max-age=${isYb ? 180 : CACHE_TTL}` });
         ctx.waitUntil(cache.put(cacheKey, res.clone()));
         return res;
@@ -1518,7 +1587,10 @@ export default {
     }
     const cacheKey = new Request(cacheKeyUrl, { method: "GET" });
     const cached = await cache.match(cacheKey);
-    if (cached) return cached;
+    if (cached) {
+      ctx.waitUntil(cached.clone().json().then(d => recordLastSuccess(ctx, API_KIND[url.pathname], d)).catch(() => {}));
+      return cached;
+    }
     const trainStaleKey = new Request("https://yingge-cache.local/train-last-good");
     try {
       let data = url.pathname === "/api/train" ? await handleTrain(env, ctx)
@@ -1551,6 +1623,7 @@ export default {
         // 只用完整資料更新備援快取，不完整/跳空異常不覆蓋上一份完整資料
         ctx.waitUntil(cache.put(trainStaleKey, new Response(JSON.stringify(data), { headers: { "content-type": "application/json", "cache-control": "public, max-age=600" } })));
       }
+      recordLastSuccess(ctx, API_KIND[url.pathname], data);
       const ttl = data.stale ? 15 : data.partial ? 30 : url.pathname === "/api/bus-stops" ? 86400 : url.pathname === "/api/train-timetable" ? timetableTtl() : url.pathname === "/api/cctv" ? 21600 : CACHE_TTL;
       const res = json(data, data.ok === false ? 400 : 200, { "cache-control": data.ok === false ? "no-store" : `public, max-age=${ttl}` });
       ctx.waitUntil(cache.put(cacheKey, res.clone()));

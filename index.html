@@ -309,6 +309,14 @@ p.muted a:not(.btn)[href*="ebus.tycg.gov.tw"],p.muted a:not(.btn)[href="https://
 .g-actions button,.g-actions a{flex:1 1 auto;min-width:0;padding:8px 6px}
 .g-actions .share-btn{flex:0 0 auto;padding:8px 10px}
 table.train td:last-child{white-space:normal}
+/* SEO P0：初始 HTML 可讀的服務摘要／資料來源／最近成功更新時間（可展開，非隱藏文字） */
+.seo-summary{border:1.5px solid #b9cdc2;border-radius:12px;background:#f4faf6;margin:10px 0;padding:0 14px}
+.seo-summary>summary{cursor:pointer;font-weight:800;color:#146c2e;padding:13px 2px;min-height:44px;box-sizing:border-box}
+.seo-summary h2{font-size:19px;margin:6px 0 8px}
+.seo-summary h3{font-size:16px;color:#146c2e;margin:14px 0 4px}
+.seo-summary p,.seo-summary li{font-size:15px;line-height:1.65}
+.seo-summary ul{margin:4px 0 8px;padding-left:20px}
+.seo-summary a{color:#146c2e;font-weight:700}
 </style><noscript><style>section.panel[hidden]{display:block}</style></noscript><!-- Google tag (gtag.js) - 共用 KDGG 評估 ID，以 hostname 區分站別 -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-X91MT5QYYF"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-X91MT5QYYF');</script>
@@ -463,6 +471,43 @@ overlay.querySelector('#favShare').addEventListener('click',function(){trackFav(
 <p class="tabs-note">👇 點上面按鈕才會展開使用，沒點開就不會顯示；再點一次可收起。</p>
 <div class="myfav" id="myFavWrap"><button type="button" id="myFavBtn" aria-expanded="false" aria-controls="myFavPanel"><span>⭐ 我的常用站點／路線 <span id="myFavCount"></span></span><span id="myFavChev">點開 ▾</span></button><div class="myfav-panel" id="myFavPanel" hidden></div></div>
 
+<details class="seo-summary" id="serviceSummary">
+<summary>📋 服務摘要・資料來源與更新時間（點開看路線／站序）</summary>
+<h2>鶯歌鳳鳴交通查詢服務摘要</h2>
+<p>本站整理鶯歌、鳳鳴鄰居常用的火車、公車、三鶯線捷運、垃圾車、YouBike 與主要道路影像查詢。下方是路線、方向與站序摘要；完整即時動態請點上方對應按鈕展開查詢（火車看即時到離站與當日時刻表、公車點路線看完整站序與即時到站、垃圾車與 YouBike 查即時位置／可借可還數量）。</p>
+<h3>🚆 火車（台鐵鶯歌站・鳳鳴站）</h3>
+<ul>
+<li>站序與方向：鳳鳴站是鶯歌站南下一站。北上依序經鳳鳴站、鶯歌站往樹林、板橋、臺北（往基隆、七堵方向）；南下依序經鶯歌站、鳳鳴站往桃園、中壢（往新竹方向），以區間車為主。</li>
+<li>鶯歌站（文化路68-1號）：首班南下 05:24／北上 05:39；末班北上 23:27 區間快1048（往七堵）、南下 23:58 區間1287（往中壢）。</li>
+<li>鳳鳴站：首班南下 05:30／北上 05:33；末班北上 23:11 區間1288（往基隆）、南下午夜前 23:40 區間1283（往楊梅），跨日 00:04 區間1287（往中壢）是當晚最後一班南下。</li>
+<li>如何看完整動態：點上方「🚆 火車」展開，按「查即時到離站」看下一班，或點鶯歌／鳳鳴北上、南下「時刻表」看當日全部班次。首末班摘要依 2027-01-01 查證時刻表整理，台鐵改點或誤點會變，實際以台鐵公告與站內看板為準。</li>
+</ul>
+<h3>🚌 公車・免費新巴士</h3>
+<ul>
+<li>免費新巴士共 6 線：F651 二橋建德線（鶯歌火車站－二橋）、F652 幸福巴士延伸線（鶯歌區公所－區公所，12:30 班次預約制）、F653 國際新城線（鶯歌火車站－林長壽圖書館）、F655 長庚醫療線經大湖（鶯歌區公所－林口長庚總院）、F656 鳳吉理想線（鶯歌火車站－鳳吉一街）、F657 長庚醫療線經鳳鳴（昌福國小－林口長庚總院）。</li>
+<li>經過鶯歌火車站的一般公車：702 三峽－板橋、731 陶藝山水環狀線、851 北大社區－鶯歌高職、917 鶯歌－捷運永寧站、939副 鶯歌－臺北市政府、981 三峽二站－鳳鳴火車站、265 桃園－鶯歌火車站、5101 大溪－鶯歌。</li>
+<li>經過鳳鳴火車站：981、266 八德轉運站－鳳鳴火車站、267 八德－捷運鶯桃福德站、桃小巴 T122、銘傳大學跳蛙公車，另有免費新巴士 F656／F657；往桃園、八德另有 103A、桃小巴 T120、L115、L117 等路線。</li>
+<li>站序摘要（例）：981 去程依序經三峽二站、臺北大學、恩主公醫院、陶瓷博物館、鶯歌火車站、昌福國小、捷運鶯桃福德站，最後到鳳鳴火車站。如何看完整站序：點上方「🚌 公車」展開，點任一路線即可看去程／返程逐站站序與即時到站，也可以搜尋路線編號或站名。</li>
+</ul>
+<h3>🚇 三鶯線捷運（全線 12 站）</h3>
+<p>站序由土城往鶯歌依序為：LB01 頂埔（轉乘板南線）→ LB02 媽祖田 → LB03 長壽山 → LB04 橫溪 → LB05 龍埔 → LB06 三峽 → LB07 臺北大學 → LB08 鶯歌車站（轉乘台鐵）→ LB09 陶瓷老街 → LB10 國華 → LB11 永吉公園 → LB12 鶯桃福德（端點站，鳳鳴重劃區）。首班 06:00、末班 00:00（兩端點）；尖峰約 6 分鐘一班、離峰／假日約 8 分鐘，班距為推估而非即時到站，實際以新北捷運官網為準。點上方「🚇 捷運」可看每站轉乘與去處。</p>
+<h3>🚛 垃圾車・🚲 YouBike・📹 主要道路影像</h3>
+<ul>
+<li>垃圾車：鶯歌區共 174 個清運點，週一、二、四、五、六收運，週三與週日停收；點上方「🚛 垃圾車」可用路名或定位查表定時間、今晚未收點與即時位置。清運點清單資料更新：2026-12-26。</li>
+<li>YouBike：優先顯示鳳鳴車站、鶯桃福德捷運站周圍及鳳鳴里、鳳福里、鳳祥里生活圈站點的可借／可還數量；點上方「🚲 YouBike」查詢，數量隨時變動，到站前以現場與官方為準。</li>
+<li>主要道路影像：鶯歌附近 8 支路口影像（鶯桃路、鶯歌路、大湖路、文化路等）；點上方「📹 主要道路影像」在本站播放或前往官方頁面。</li>
+</ul>
+<h3>資料來源與最近成功更新時間</h3>
+<p>「最近成功更新」是本站最後一次成功向官方來源取得該項動態資料的時間（台灣時間），不是頁面開啟時間，也不是網站部署時間。查詢失敗時會保留最後成功時間並在查詢結果標示資料可能未更新；沒有成功紀錄時顯示暫無，不會把舊資料冒充即時資訊。</p>
+<ul>
+<li>火車：國營臺灣鐵路股份有限公司（台鐵）即時看板與每日時刻表，經<a href="https://tdx.transportdata.tw/" target="_blank" rel="noopener">交通部 TDX 運輸資料流通服務</a>取得；官方查詢：<a href="https://www.railway.gov.tw/tra-tip-web/tip/tip001/tip112/querybytime" target="_blank" rel="noopener">台鐵時刻查詢</a>。最近成功更新：<span data-last-success="train" data-last-success-at="">暫無成功更新紀錄（尚未查詢）</span></li>
+<li>公車與免費新巴士：新北市、桃園市公車預估到站與路線站序（經交通部 TDX 取得），免費新巴士班表以鶯歌區公所公告為準；官方查詢：<a href="https://e-bus.ntpc.gov.tw/" target="_blank" rel="noopener">新北市公車動態</a>、<a href="https://ebus.tycg.gov.tw/ibusWeb/" target="_blank" rel="noopener">桃園市公車動態</a>、<a href="https://www.yingge.ntpc.gov.tw/uploaddowndoc?file=yingge01/202609010720240.pdf&filedisplay=115%E5%B9%B4%E5%BA%A6%E6%96%B0%E5%8C%97%E5%B8%82%E6%96%B0%E5%B7%B4%E5%A3%AB%28%E9%B6%AF%E6%AD%8C%E5%8D%80%29%E6%99%82%E5%88%BB%E8%A1%A8.pdf&flag=doc" target="_blank" rel="noopener">鶯歌區公所新巴士官方時刻表（PDF）</a>。最近成功更新：<span data-last-success="bus" data-last-success-at="">暫無成功更新紀錄（尚未查詢）</span></li>
+<li>三鶯線捷運：<a href="https://www.ntmetro.com.tw/" target="_blank" rel="noopener">新北大眾捷運股份有限公司（新北捷運）</a>公開資訊，站序與班距摘要依 2027-01-01 查證整理。</li>
+<li>垃圾車：新北市政府環境保護局開放資料（<a href="https://data.ntpc.gov.tw/" target="_blank" rel="noopener">新北市資料開放平臺</a>）；官方查詢：<a href="https://crd-rubbish.epd.ntpc.gov.tw/dispPageBox/Ntpcepd/NtpSMP.aspx?ddsPageID=SIMPLE" target="_blank" rel="noopener">環保局垃圾清運查詢</a>。即時位置最近成功更新：<span data-last-success="garbage" data-last-success-at="">暫無成功更新紀錄（尚未查詢）</span></li>
+<li>YouBike：新北市政府交通局開放資料（YouBike2.0，<a href="https://data.ntpc.gov.tw/" target="_blank" rel="noopener">新北市資料開放平臺</a>）。最近成功更新：<span data-last-success="youbike" data-last-success-at="">暫無成功更新紀錄（尚未查詢）</span></li>
+<li>主要道路影像：新北市政府交通局市區道路即時影像，經<a href="https://e.ntpc.gov.tw/layer-info/around" target="_blank" rel="noopener">新北災訊E點通</a>提供，影像以官方即時畫面為準。</li>
+</ul>
+</details>
 <section id="train" class="panel" hidden><div class="panel-head"><h2>🚆 火車（台鐵）</h2><button type="button" class="copy-link-btn" data-copy-hash="train" aria-label="複製火車直達連結">🔗 複製直達連結</button></div>
 <div class="card" id="yinggeCard"><b>鶯歌站</b>（文化路68-1號）<br><span class="muted">區間車為主，首班南下05:24／北上05:39</span>
 <div class="last-train">🌙 末班車：北上 <b>23:27</b> 區間快1048（往七堵）・南下 <b>23:58</b> 區間1287（往中壢）</div><button type="button" class="copy-link-btn" data-copy-hash="train-yingge" aria-label="複製鶯歌站火車直達連結">🔗 複製鶯歌站直達連結</button></div>
@@ -741,7 +786,7 @@ const FRESH={};
 function parseDataTime(v){
  if(!v)return null;
  const t=Date.parse(v);if(!isNaN(t))return new Date(t);
- const m=String(v).match(/^(\d{4})-?(\d{2})-?(\d{2})[T ](\d{2}):?(\d{2}):?(\d{2})?/);
+ const m=String(v).match(/^(\d{4})-?(\d{2})-?(\d{2})[T ]?(\d{2}):?(\d{2}):?(\d{2})?/);
  return m?new Date(`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]||"00"}+08:00`):null;
 }
 function fmtClock(d){return d?d.toLocaleTimeString("zh-TW",{hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false}):"";}
@@ -763,9 +808,47 @@ function setFresh(key,d,opts){
  FRESH[key]={upstream:parseDataTime(d.dataUpdatedAt),fetched:parseDataTime(d.updatedAt)||new Date(),
   source:friendlySource(d.source),thresholdMin:opts.thresholdMin||5,retryId:opts.retryId||"",official:opts.official||null,
   dedicated:!!opts.dedicated,empty:!!opts.empty};
+ recordLastSuccess(LAST_SUCCESS_KEYS[key],d);
  const host=document.getElementById(key);if(host&&opts.dedicated)host.innerHTML=freshHtml(key);
  return freshHtml(key);
 }
+// 服務摘要的「最近成功更新」：只用官方資料時間或本站成功取得時間，絕不用頁面載入時間冒充；
+// 失敗時不覆寫（保留最後成功），完全沒有紀錄時維持「暫無」。
+const LAST_SUCCESS_KEYS={trainFresh:"train",busLive:"bus",garbageLive:"garbage",ybFresh:"youbike"};
+function fmtTaipei(d){return d?d.toLocaleString("zh-TW",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false}):"";}
+function showLastSuccess(kind,upstream,fetched){
+ const el=document.querySelector('[data-last-success="'+kind+'"]');if(!el)return;
+ const at=upstream||fetched;if(!at)return;
+ el.dataset.lastSuccessAt=at.toISOString();
+ el.textContent=fmtTaipei(at)+"（台灣時間"+(upstream?"，官方資料時間":"，本站成功取得時間")+"）";
+}
+function recordLastSuccess(kind,d){
+ if(!kind||!d||d.ok===false)return;
+ const upstream=parseDataTime(d.dataUpdatedAt),fetched=parseDataTime(d.updatedAt);
+ if(!upstream&&!fetched)return;
+ showLastSuccess(kind,upstream,fetched);
+ if(d.stale)return; // 舊資料備援只顯示原成功時間，不當成新的成功更新
+ try{
+  const all=JSON.parse(localStorage.getItem("yinggeLastSuccess")||"{}");
+  all[kind]={upstream:upstream?upstream.toISOString():null,fetched:fetched?fetched.toISOString():null};
+  localStorage.setItem("yinggeLastSuccess",JSON.stringify(all));
+ }catch(e){}
+}
+function markLastSuccessFailed(kind){
+ if(!kind)return;
+ const el=document.querySelector('[data-last-success="'+kind+'"]');
+ if(el&&!el.dataset.lastSuccessAt)el.textContent="暫無成功更新紀錄（剛才查詢失敗，請稍後再查）";
+}
+(function restoreLastSuccess(){
+ let all={};try{all=JSON.parse(localStorage.getItem("yinggeLastSuccess")||"{}");}catch(e){}
+ Object.keys(all).forEach(kind=>{
+  const el=document.querySelector('[data-last-success="'+kind+'"]');if(!el)return;
+  const upstream=parseDataTime(all[kind].upstream),fetched=parseDataTime(all[kind].fetched);
+  const at=upstream||fetched;if(!at)return;
+  const shown=parseDataTime(el.dataset.lastSuccessAt);
+  if(!shown||at>shown)showLastSuccess(kind,upstream,fetched);
+ });
+})();
 document.addEventListener("click",e=>{
  const b=e.target.closest("[data-fresh-retry]");if(!b)return;
  const t=document.getElementById(b.dataset.freshRetry);if(t)t.click();
@@ -807,6 +890,7 @@ async function loadLive(path,elId,render,opts){
   const staleBox=d.stale?`<div class="state-box state-partial" role="alert"><b>⚠️ 資料暫時無法取得</b><br>${esc(d.message||"以下是稍早的資料，請以官方為準")}</div>`:"";
   el.innerHTML=(opts.freshId?"":bar)+staleBox+render(d);
  }catch(e){
+  markLastSuccessFailed(LAST_SUCCESS_KEYS[opts.freshId||elId]);
   const msg=e&&e.name==="AbortError"?"查詢等太久，已先停下來":(e&&e.message)||"即時資料暫時無法取得";
   if(hasOld){
    // 失敗警示框自帶一顆重新查詢，隱藏 .fresh 內重複的那顆，只留一顆（含30秒重繪不復現，成功後 setFresh 會清掉旗標）
@@ -864,6 +948,7 @@ document.querySelectorAll(".route:not(.tt)").forEach(box=>{
      if(st.id)seqByKey.set("id:"+st.id,i+1);
    });});
    const seqLabel=x=>{const n=seqByKey.get(x.uid)||seqByKey.get("id:"+x.id);return n?`（第${n}站）`:"";};
+   if((de&&de.ok)||d.ok)recordLastSuccess("bus",(de&&de.ok)?de:d);
    const officialAt=de&&de.dataUpdatedAt?fmtClock(parseDataTime(de.dataUpdatedAt)):"";
    const fetchedAt=fmtClock(parseDataTime((de&&de.updatedAt)||d.updatedAt)||new Date());
    const sourceName=friendlySource((de&&de.source)||d.source||"公車動態");
@@ -1431,6 +1516,7 @@ document.querySelector('nav.tabs button[data-target="train"]').addEventListener(
    renderDefault();
    if(scrollSno)scrollToStation(scrollSno);
   }catch(e){
+   markLastSuccessFailed("youbike");
    const last=FRESH.ybFresh||null;
    box.innerHTML='<div class="state-box state-unavailable" role="alert"><b>⚠️ YouBike 資料暫時無法取得</b><br>請稍後再點一次查詢。'
     +(last?'<br>最後一次成功取得：'+fmtClock(last.fetched)+'（官方資料時間：'+(last.upstream?fmtClock(last.upstream):"未知")+'），不會把舊資料當成即時資料。':"")
