@@ -1062,10 +1062,18 @@ function taipeiNow() {
   const tomorrow = new Date(Date.parse(date+"T00:00:00Z") + 86400000).toISOString().slice(0,10);
   return { date, tomorrow, mins, secs };
 }
-// 時刻表快取不得跨台北午夜：max-age = min(21600, 距當日23:59:59剩餘秒數)，最低60秒
-function timetableTtl() {
-  const remain = 86399 - taipeiNow().secs;
-  return Math.max(60, Math.min(21600, remain));
+// 距台北當日23:59:59剩餘秒數（下限60秒，午夜前最後一分鐘不給0/負值）
+function secondsToTaipeiEndOfDay() {
+  return Math.max(60, 86399 - taipeiNow().secs);
+}
+// 時刻表快取：date=today/未指定/明確今日日期，完整資料快取到台北當日23:59:59
+// （max-age = 剩餘秒數、下限60），不跨午夜沿用前日時刻表；
+// date=tomorrow 維持最長6小時且不跨今日午夜，隔日以今日身分重新取得。
+function timetableTtl(url) {
+  const now = taipeiNow();
+  const resolved = url ? resolveTimetableDate(url) : now.date;
+  if (resolved === now.date) return secondsToTaipeiEndOfDay();
+  return Math.max(60, Math.min(21600, 86399 - now.secs));
 }
 // 解析時刻表 date 參數：明確 YYYY-MM-DD（只接受台北今天/明天）或相容舊值 today/tomorrow/未帶
 function resolveTimetableDate(url) {
@@ -1572,8 +1580,8 @@ export default {
       }, 503, { "cache-control": "no-store" });
     }
     // 邊緣快取：同路徑（含 route 參數）120 秒內共用，不重打 TDX
-    // 時刻表快取鍵正規化為解析後的明確日期＋r10 版號：date=today/未帶/明確日期同一份，
-    // 且不命中 R10 前跨午夜的舊快取（前日時刻表被 max-age=21600 留到隔天凌晨）
+    // 時刻表快取鍵正規化為解析後的明確日期＋r12 版號：date=today/未帶/明確日期同一份，
+    // 且不命中舊版快取（R12 起今日時刻表 max-age 改為到台北當日23:59:59剩餘秒數）
     const cache = caches.default;
     let cacheKeyUrl = url.toString();
     if (url.pathname === "/api/train-timetable") {
@@ -1581,7 +1589,7 @@ export default {
       if (resolved) {
         const u = new URL(url.toString());
         u.searchParams.set("date", resolved);
-        u.searchParams.set("_v", "r10");
+        u.searchParams.set("_v", "r12");
         cacheKeyUrl = u.toString();
       }
     }
@@ -1599,7 +1607,7 @@ export default {
         : url.pathname === "/api/bus-eta" ? await handleBusEta(env, url, ctx)
         : url.pathname === "/api/cctv" ? await handleCctv(env)
         : await handleBus(env, url, ctx);
-      // 站序快取24小時（路線少變，省TDX額度）、時刻表快取6小時；partial（部分抓取失敗）只快取30秒，讓下次查詢能補齊，不把空白留住
+      // 站序快取24小時（路線少變，省TDX額度）、今日時刻表快取到台北當日23:59:59；partial（部分抓取失敗）只快取30秒，讓下次查詢能補齊，不把空白留住
       // 火車全站都抓不到時，先回10分鐘內的上一份好資料並標明較舊，不讓使用者看空白
       // 跳空異常（gapSuspect）或全站無班次：不覆蓋上一份完整快取；
       // 上一份完整且班次還沒過期就先回上一份並標明較舊，否則回本次但標不完整、短快取。
@@ -1624,7 +1632,11 @@ export default {
         ctx.waitUntil(cache.put(trainStaleKey, new Response(JSON.stringify(data), { headers: { "content-type": "application/json", "cache-control": "public, max-age=600" } })));
       }
       recordLastSuccess(ctx, API_KIND[url.pathname], data);
-      const ttl = data.stale ? 15 : data.partial ? 30 : url.pathname === "/api/bus-stops" ? 86400 : url.pathname === "/api/train-timetable" ? timetableTtl() : url.pathname === "/api/cctv" ? 21600 : CACHE_TTL;
+      // partial/stale 維持短快取（30/15秒）讓下次查詢能補齊，不因下限60把不完整資料留住；
+      // 完整時刻表（date=today/未指定）到台北當日23:59:59；即時看板維持120秒，
+      // 但同樣不得跨台北午夜：以距23:59:59剩餘秒數（下限60）為上限封頂。
+      let ttl = data.stale ? 15 : data.partial ? 30 : url.pathname === "/api/bus-stops" ? 86400 : url.pathname === "/api/train-timetable" ? timetableTtl(url) : url.pathname === "/api/cctv" ? 21600 : CACHE_TTL;
+      if (url.pathname === "/api/train") ttl = Math.min(ttl, secondsToTaipeiEndOfDay());
       const res = json(data, data.ok === false ? 400 : 200, { "cache-control": data.ok === false ? "no-store" : `public, max-age=${ttl}` });
       ctx.waitUntil(cache.put(cacheKey, res.clone()));
       return res;

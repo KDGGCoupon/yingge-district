@@ -842,7 +842,8 @@ function freshHtml(key){
  const stale=ageMin!==null&&ageMin>f.thresholdMin;
  const tp=tpNow(),tpMins=tp.getHours()*60+tp.getMinutes();
  const nightEmpty=key==="trainFresh"&&f.empty&&!f.upstream&&tpMins>=5&&tpMins<300;
- return `<div class="fresh${stale?" stale":""}" role="status"><span>🕐 ${esc(f.source)}｜${nightEmpty?"🌙 目前為夜間無即時車次時段（下方為清晨首班表定）":"官方資料時間："+(f.upstream?fmtClock(f.upstream):"未知")}｜本站取得：${fmtClock(f.fetched)}</span>`
+ const scheduledOnly=key==="trainFresh"&&f.scheduledOnly;
+ return `<div class="fresh${stale?" stale":""}" role="status"><span>🕐 ${scheduledOnly?"目前為表定時刻（非即時誤點資料）":esc(f.source)+"｜"+(nightEmpty?"🌙 目前為夜間無即時車次時段（下方為清晨首班表定）":"官方資料時間："+(f.upstream?fmtClock(f.upstream):"未知"))}｜本站取得：${fmtClock(f.fetched)}</span>`
   +(stale?`<span>⚠️ 資料可能較舊（已超過${f.thresholdMin}分鐘），請重新查詢${f.official?"或看官方頁面":""}。</span>`:"")
   +(f.retryId&&!f.hideRetry?`<button type="button" data-fresh-retry="${f.retryId}">🔄 重新查詢</button>`:"")
   +(f.official?`<a href="${f.official[1]}" target="_blank" rel="noopener"${f.hideOfficial?" hidden":""}>${esc(f.official[0])} ↗</a>`:"")+`</div>`;
@@ -851,7 +852,7 @@ function setFresh(key,d,opts){
  opts=opts||{};
  FRESH[key]={upstream:parseDataTime(d.dataUpdatedAt),fetched:parseDataTime(d.updatedAt)||new Date(),
   source:friendlySource(d.source),thresholdMin:opts.thresholdMin||5,retryId:opts.retryId||"",official:opts.official||null,
-  dedicated:!!opts.dedicated,empty:!!opts.empty};
+  dedicated:!!opts.dedicated,empty:!!opts.empty,scheduledOnly:!!opts.scheduledOnly};
  recordLastSuccess(LAST_SUCCESS_KEYS[key],d);
  const host=document.getElementById(key);if(host&&opts.dedicated)host.innerHTML=freshHtml(key);
  return freshHtml(key);
@@ -929,7 +930,9 @@ async function loadLive(path,elId,render,opts){
   const d=await r.json();
   if(!d.ok)throw new Error(d.message||"即時資料暫時無法取得");
   const emptyTrain=path==="/api/train"&&Array.isArray(d.stations)&&d.stations.every(st=>!st.trains||!st.trains.length);
-  const bar=setFresh(opts.freshId||elId,d,Object.assign({},opts,{dedicated:!!opts.freshId,empty:emptyTrain}));
+  const trainList=path==="/api/train"&&Array.isArray(d.stations)?d.stations.flatMap(st=>st.trains||[]):[];
+  const allScheduledOnly=trainList.length>0&&trainList.every(t=>t.scheduledOnly);
+  const bar=setFresh(opts.freshId||elId,d,Object.assign({},opts,{dedicated:!!opts.freshId,empty:emptyTrain,scheduledOnly:allScheduledOnly}));
   if(freshHost)delete freshHost.dataset.updating;
   const staleBox=d.stale?`<div class="state-box state-partial" role="alert"><b>⚠️ 資料暫時無法取得</b><br>${esc(d.message||"以下是稍早的資料，請以官方為準")}</div>`:"";
   el.innerHTML=(opts.freshId?"":bar)+staleBox+render(d);
