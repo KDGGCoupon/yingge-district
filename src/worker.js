@@ -1062,18 +1062,19 @@ function taipeiNow() {
   const tomorrow = new Date(Date.parse(date+"T00:00:00Z") + 86400000).toISOString().slice(0,10);
   return { date, tomorrow, mins, secs };
 }
-// 距台北當日23:59:59剩餘秒數（下限60秒，午夜前最後一分鐘不給0/負值）
+// 距台北當日23:59:59剩餘秒數上限（下限60秒，午夜前最後一分鐘不給0/負值；
+// 再扣2秒傳輸緩衝，確保回應到達時 max-age 仍不超過當下剩餘秒數）
 function secondsToTaipeiEndOfDay() {
-  return Math.max(60, 86399 - taipeiNow().secs);
+  return Math.max(60, 86399 - taipeiNow().secs - 2);
 }
 // 時刻表快取：date=today/未指定/明確今日日期，完整資料快取到台北當日23:59:59
-// （max-age = 剩餘秒數、下限60），不跨午夜沿用前日時刻表；
+// （max-age 不超過剩餘秒數、下限60），不跨午夜沿用前日時刻表；
 // date=tomorrow 維持最長6小時且不跨今日午夜，隔日以今日身分重新取得。
 function timetableTtl(url) {
   const now = taipeiNow();
   const resolved = url ? resolveTimetableDate(url) : now.date;
   if (resolved === now.date) return secondsToTaipeiEndOfDay();
-  return Math.max(60, Math.min(21600, 86399 - now.secs));
+  return Math.max(60, Math.min(21600, 86399 - now.secs - 2));
 }
 // 解析時刻表 date 參數：明確 YYYY-MM-DD（只接受台北今天/明天）或相容舊值 today/tomorrow/未帶
 function resolveTimetableDate(url) {
@@ -1580,23 +1581,40 @@ export default {
       }, 503, { "cache-control": "no-store" });
     }
     // 邊緣快取：同路徑（含 route 參數）120 秒內共用，不重打 TDX
-    // 時刻表快取鍵正規化為解析後的明確日期＋r12 版號：date=today/未帶/明確日期同一份，
-    // 且不命中舊版快取（R12 起今日時刻表 max-age 改為到台北當日23:59:59剩餘秒數）
+    // 時刻表快取鍵正規化為解析後的明確日期＋r12b 版號：date=today/未帶/明確日期同一份，
+    // 且不命中舊版快取（R12 起今日時刻表 max-age 改為到台北當日23:59:59剩餘秒數；
+    // r12b 起快取副本另記存入時間，命中時扣掉已存秒數重寫 max-age，
+    // 避免原 max-age 字面值超過回應當下台北當日剩餘秒數）
     const cache = caches.default;
     let cacheKeyUrl = url.toString();
-    if (url.pathname === "/api/train-timetable") {
-      const resolved = resolveTimetableDate(url);
-      if (resolved) {
-        const u = new URL(url.toString());
-        u.searchParams.set("date", resolved);
-        u.searchParams.set("_v", "r12");
-        cacheKeyUrl = u.toString();
+    if (url.pathname === "/api/train" || url.pathname === "/api/train-timetable") {
+      const u = new URL(url.toString());
+      if (url.pathname === "/api/train-timetable") {
+        const resolved = resolveTimetableDate(url);
+        if (resolved) u.searchParams.set("date", resolved);
       }
+      u.searchParams.set("_v", "r12b");
+      cacheKeyUrl = u.toString();
     }
     const cacheKey = new Request(cacheKeyUrl, { method: "GET" });
     const cached = await cache.match(cacheKey);
     if (cached) {
       ctx.waitUntil(cached.clone().json().then(d => recordLastSuccess(ctx, API_KIND[url.pathname], d)).catch(() => {}));
+      if (url.pathname === "/api/train" || url.pathname === "/api/train-timetable") {
+        const headers = new Headers(cached.headers);
+        const origMatch = (headers.get("cache-control") || "").match(/max-age=(\d+)/);
+        const storedAt = Number(headers.get("x-yingge-cached-at") || 0);
+        const ageHeader = Number(headers.get("age") || 0);
+        const ageSec = storedAt ? Math.max(0, Math.ceil((Date.now() - storedAt) / 1000))
+          : (Number.isFinite(ageHeader) ? ageHeader : 0);
+        const cap = url.pathname === "/api/train" ? secondsToTaipeiEndOfDay() : timetableTtl(url);
+        const orig = origMatch ? Number(origMatch[1]) : cap;
+        const ttl = Math.max(0, Math.min(orig - ageSec, cap));
+        headers.set("cache-control", `public, max-age=${ttl}`);
+        headers.delete("x-yingge-cached-at");
+        headers.delete("age");
+        return new Response(cached.body, { status: cached.status, statusText: cached.statusText, headers });
+      }
       return cached;
     }
     const trainStaleKey = new Request("https://yingge-cache.local/train-last-good");
@@ -1638,7 +1656,14 @@ export default {
       let ttl = data.stale ? 15 : data.partial ? 30 : url.pathname === "/api/bus-stops" ? 86400 : url.pathname === "/api/train-timetable" ? timetableTtl(url) : url.pathname === "/api/cctv" ? 21600 : CACHE_TTL;
       if (url.pathname === "/api/train") ttl = Math.min(ttl, secondsToTaipeiEndOfDay());
       const res = json(data, data.ok === false ? 400 : 200, { "cache-control": data.ok === false ? "no-store" : `public, max-age=${ttl}` });
-      ctx.waitUntil(cache.put(cacheKey, res.clone()));
+      if (url.pathname === "/api/train" || url.pathname === "/api/train-timetable") {
+        // 只在快取副本記存入時間（回給使用者的 res 不帶此標頭），命中時據此扣 Age 重寫 max-age
+        const storedHeaders = new Headers(res.headers);
+        storedHeaders.set("x-yingge-cached-at", String(Date.now()));
+        ctx.waitUntil(cache.put(cacheKey, new Response(res.clone().body, { status: res.status, headers: storedHeaders })));
+      } else {
+        ctx.waitUntil(cache.put(cacheKey, res.clone()));
+      }
       return res;
     } catch (e) {
       if (url.pathname === "/api/train") {
