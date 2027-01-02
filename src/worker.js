@@ -1611,6 +1611,8 @@ export default {
         const orig = origMatch ? Number(origMatch[1]) : cap;
         const ttl = Math.max(0, Math.min(orig - ageSec, cap));
         headers.set("cache-control", `public, max-age=${ttl}`);
+        headers.set("cdn-cache-control", "no-store");
+        headers.set("cloudflare-cdn-cache-control", "no-store");
         headers.delete("x-yingge-cached-at");
         headers.delete("age");
         return new Response(cached.body, { status: cached.status, statusText: cached.statusText, headers });
@@ -1655,7 +1657,14 @@ export default {
       // 但同樣不得跨台北午夜：以距23:59:59剩餘秒數（下限60）為上限封頂。
       let ttl = data.stale ? 15 : data.partial ? 30 : url.pathname === "/api/bus-stops" ? 86400 : url.pathname === "/api/train-timetable" ? timetableTtl(url) : url.pathname === "/api/cctv" ? 21600 : CACHE_TTL;
       if (url.pathname === "/api/train") ttl = Math.min(ttl, secondsToTaipeiEndOfDay());
-      const res = json(data, data.ok === false ? 400 : 200, { "cache-control": data.ok === false ? "no-store" : `public, max-age=${ttl}` });
+      // train/train-timetable 另給 CDN-Cache-Control: no-store：禁止 Cloudflare 邊緣 HTTP 快取
+      // 直接 HIT 回應（實測 HIT 時瀏覽器 max-age 被覆寫成約4小時，晚間會超過台北當日剩餘秒數
+      // 並可能跨午夜）；Worker 內部 caches.default 快取照常運作，max-age 仍依上方 ttl。
+      const isTrainApi = url.pathname === "/api/train" || url.pathname === "/api/train-timetable";
+      const res = json(data, data.ok === false ? 400 : 200, {
+        "cache-control": data.ok === false ? "no-store" : `public, max-age=${ttl}`,
+        ...(isTrainApi ? { "cdn-cache-control": "no-store", "cloudflare-cdn-cache-control": "no-store" } : {}),
+      });
       if (url.pathname === "/api/train" || url.pathname === "/api/train-timetable") {
         // 只在快取副本記存入時間（回給使用者的 res 不帶此標頭），命中時據此扣 Age 重寫 max-age
         const storedHeaders = new Headers(res.headers);
@@ -1672,7 +1681,7 @@ export default {
           try {
             const stale = await staleHit.json();
             if ((stale.stations || []).some(st => st.trains && st.trains.length)) {
-              return json({ ...stale, partial: true, stale: true, message: "即時資料暫時無法取得，以下是稍早的資料，請以台鐵官網為準" }, 200, { "cache-control": "public, max-age=15" });
+              return json({ ...stale, partial: true, stale: true, message: "即時資料暫時無法取得，以下是稍早的資料，請以台鐵官網為準" }, 200, { "cache-control": "public, max-age=15", "cdn-cache-control": "no-store", "cloudflare-cdn-cache-control": "no-store" });
             }
           } catch (e2) {}
         }
